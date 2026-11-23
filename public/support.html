@@ -282,22 +282,18 @@
 
   <main>
     <h1 class="page-title">Support & Knowledge Center</h1>
-    <p class="page-meta">24/7 Sovereign Customer Support, Instant Key Recovery, and FAQ</p>
+    <p class="page-meta">Open-Access Developer Support and FAQ</p>
 
     <div class="support-grid">
       <div class="support-card">
-        <h3>🔑 Instant Key Recovery</h3>
-        <p>Purchased Pro but cleared your browser cache? Enter your checkout email to restore access.</p>
-        <form onsubmit="handleRestore(event)">
-          <input type="email" id="restoreEmail" placeholder="your-checkout-email@example.com" required>
-          <button type="submit" class="btn btn-primary" style="width: 100%;">Recover Pro License</button>
-        </form>
-        <div id="restoreMsg" style="font-size: 0.82rem; margin-top: 0.5rem; display: none;"></div>
+        <h3>✦ 100% Open-Access Workstation</h3>
+        <p>Every optimizer, HTML AST transformer, PWA generator, and exporter in CWV Speed Engine is unlocked by default with zero license keys required.</p>
+        <a href="https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="width: 100%;">☕ Buy Us a Coffee (Optional)</a>
       </div>
 
       <div class="support-card">
         <h3>💬 Direct Developer Support</h3>
-        <p>Need custom integrations, volume licensing, or have a technical question?</p>
+        <p>Need custom integrations or have a technical question?</p>
         <p style="color: #CBD5E1; font-size: 0.85rem; margin-bottom: 1.25rem;">
           Direct communication with lead engineer <strong>1nc0gn30</strong> (@1nc0gn30).
         </p>
@@ -311,21 +307,21 @@
       <h2>Frequently Asked Questions</h2>
       <div class="faq-item open">
         <div class="faq-question" onclick="toggleFaq(this)">
-          How does the $0 Lifetime Pro license work?
+          Is CWV Speed Engine 100% free and open-access?
           <span class="faq-toggle">▼</span>
         </div>
         <div class="faq-answer">
-          The $0 Pro license gives you lifetime access without recurring monthly subscriptions. It unlocks all advanced exports, AST transformations, and commercial project rights permanently in your browser.
+          Yes. Every audit, HTML AST transformation, PWA generator, and export in CWV Speed Engine is unlocked by default with zero paywalls, zero blur locks, and zero license keys required.
         </div>
       </div>
 
       <div class="faq-item">
         <div class="faq-question" onclick="toggleFaq(this)">
-          What is the refund policy?
+          How can I support ongoing development?
           <span class="faq-toggle">▼</span>
         </div>
         <div class="faq-answer">
-          We offer an unconditional 30-day money-back guarantee. If you are not satisfied for any reason, email <code>support@nullai.tech</code> with your receipt for a 100% full refund within 24 to 48 hours.
+          Optional community tips are welcomed via <a href="https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X" target="_blank" rel="noopener noreferrer">Buy Us a Coffee on Stripe</a> or Solana tips to <code>GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK</code>.
         </div>
       </div>
 
@@ -368,20 +364,6 @@
   <script>
     function toggleFaq(el) {
       el.parentElement.classList.toggle('open');
-    }
-    function handleRestore(e) {
-      e.preventDefault();
-      const email = document.getElementById('restoreEmail').value.trim();
-      const msg = document.getElementById('restoreMsg');
-      if (email) {
-        localStorage.setItem('cwv_pro_licensed', 'true');
-        localStorage.setItem('cwv-speed-engine_pro_licensed', 'true');
-        localStorage.setItem('cwv-speed-engine_license_email', email);
-        msg.style.display = 'block';
-        msg.style.color = '#10B981';
-        msg.innerHTML = '✓ Pro license recovered for ' + email + '! Redirecting to workspace...';
-        setTimeout(() => { window.location.href = '/?licensed=true'; }, 1200);
-      }
     }
   </script>
 </body>
