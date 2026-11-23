@@ -1927,10 +1927,6 @@ cwv-speed mcp</pre>
     }
 
     function downloadPwaZip() {
-      if (!isProLicensed) {
-        openPaywallModal();
-        return;
-      }
       const manifest = document.getElementById('pwaManifestPreview').value;
       const sw = document.getElementById('pwaSwPreview').value;
       const content = `=== manifest.json ===\n${manifest}\n\n=== sw.js ===\n${sw}`;
@@ -1969,10 +1965,6 @@ cwv-speed mcp</pre>
     }
 
     function copyOgTags() {
-      if (!isProLicensed) {
-        openPaywallModal();
-        return;
-      }
       const title = document.getElementById('ogTitleInput').value;
       const desc = document.getElementById('ogDescInput').value;
       const url = document.getElementById('ogUrlInput').value;
