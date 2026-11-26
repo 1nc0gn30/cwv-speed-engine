@@ -28,10 +28,12 @@ import urllib.request
 from dataclasses import asdict, dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
+from .url_guard import MAX_RESPONSE_BYTES, SSRFBlockedError, safe_fetch_url
+
 # Protocol constants
 MCP_PROTOCOL_VERSION = "2024-11-05"
 SERVER_NAME = "cwv-speed-engine"
-SERVER_VERSION = "1.0.0"
+SERVER_VERSION = "2.6.0"
 
 logger = logging.getLogger("cwv_speed_engine.mcp")
 
@@ -213,6 +215,8 @@ class CWVAuditParser(html.parser.HTMLParser):
             if "stylesheet" in rel:
                 media = attr_dict.get("media", "").lower()
                 is_print = media == "print"
+                if "display=swap" in href.lower():
+                    self.has_font_display_swap = True
                 self.stylesheets.append({
                     "href": href,
                     "media": media,
@@ -443,7 +447,7 @@ def audit_html_content(
         diagnostics.append(DiagnosticFinding(
             id="missing-viewport",
             title="Missing viewport meta tag",
-            severity="CRITICAL",
+            severity="WARNING",
             category="CLS",
             description="HTML document does not specify a <meta name=\"viewport\"> tag.",
             recommendation='Add <meta name="viewport" content="width=device-width, initial-scale=1.0"> to <head>.',
@@ -502,7 +506,7 @@ def audit_html_content(
     if unsized_images:
         base_cls += min(0.35, len(unsized_images) * 0.06)
     if not parser.has_viewport:
-        base_cls += 0.20
+        base_cls += 0.03
     if not parser.has_font_display_swap and has_fonts:
         base_cls += 0.04
     cls_val = round(base_cls, 3)
@@ -634,34 +638,75 @@ def audit_html_content(
     )
 
 
+def _is_safe_html_filepath(path_str: str) -> bool:
+    """Allow reading local HTML files only, rejecting sensitive system paths and traversal."""
+    lower = path_str.lower()
+    if not lower.endswith((".html", ".htm")):
+        return False
+    resolved = os.path.realpath(path_str)
+    blocked_prefixes = ("/etc/", "/proc/", "/sys/", "/dev/", "/root/")
+    if any(resolved.startswith(p) for p in blocked_prefixes):
+        return False
+    if "/.ssh/" in resolved or "/.gnupg/" in resolved or "/.aws/" in resolved:
+        return False
+    return True
+
+
 def audit_target(
     target: str,
     min_score: float = 85.0,
     device: str = "mobile",
-    timeout_seconds: float = 10.0,
+    timeout_seconds: float = 5.0,
+    allow_local_file: bool = False,
 ) -> AuditResult:
-    """Audit a live URL or local file path."""
-    parsed = urllib.parse.urlparse(target)
-    if parsed.scheme in ("http", "https"):
-        req = urllib.request.Request(
-            target,
-            headers={
-                "User-Agent": (
-                    "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 "
-                    "(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 CWV-Speed-Engine/1.0"
-                )
-            },
-        )
-        t0 = time.perf_counter()
+    """Audit a validated public HTTP(S) URL, inline HTML string, or permitted local HTML file."""
+    raw = (target or "").strip()
+    if not raw:
+        raise SSRFBlockedError("Target must be a non-empty URL or HTML string.", status_code=400, reason="empty_target")
+
+    # Inline HTML passed directly
+    if raw.startswith("<") and ">" in raw:
+        return audit_html_content(raw, target_name="inline.html", measured_ttfb_ms=45.0, device=device, min_score=min_score)
+
+    parsed = urllib.parse.urlparse(raw)
+    scheme = (parsed.scheme or "").lower()
+
+    # Explicitly block disallowed URI schemes (file://, ftp://, gopher://, data:, javascript:, etc.)
+    if scheme and scheme not in ("http", "https"):
+        # Allow Windows drive letters (e.g. C:\...) only when allow_local_file=True
+        if not (len(scheme) == 1 and allow_local_file and os.name == "nt"):
+            raise SSRFBlockedError(
+                f"Disallowed URL scheme '{scheme}://'. Only http:// and https:// URLs are permitted.",
+                status_code=400,
+                reason="disallowed_scheme",
+            )
+
+    if scheme in ("http", "https"):
+        headers = {
+            "User-Agent": (
+                "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 "
+                "(KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36 CWV-Speed-Engine/2.6.0"
+                if device.lower() == "mobile"
+                else "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+                "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 CWV-Speed-Engine/2.6.0"
+            )
+        }
         try:
-            with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:
-                t1 = time.perf_counter()
-                raw_bytes = resp.read()
-                content = raw_bytes.decode(resp.headers.get_content_charset() or "utf-8", errors="replace")
-                ttfb_ms = (t1 - t0) * 1000.0
+            raw_bytes, resp_headers, ttfb_ms, _final_url = safe_fetch_url(
+                raw,
+                headers=headers,
+                timeout=min(float(timeout_seconds), 5.0),
+            )
+            charset = "utf-8"
+            ct = resp_headers.get("content-type", "")
+            if "charset=" in ct.lower():
+                charset = ct.lower().split("charset=", 1)[-1].split(";", 1)[0].strip() or "utf-8"
+            content = raw_bytes.decode(charset, errors="replace")
+        except SSRFBlockedError:
+            raise
         except Exception as e:
             return AuditResult(
-                target=target,
+                target=raw,
                 score=0,
                 grade="F",
                 passed=False,
@@ -673,19 +718,25 @@ def audit_target(
                     "severity": "CRITICAL",
                     "category": "TTFB",
                     "description": str(e),
-                    "recommendation": "Check that the URL is accessible and returns HTTP 200.",
+                    "recommendation": "Check that the public URL is accessible and returns HTTP 200.",
                 }],
                 stats={},
-                summary=f"Audit failed: could not fetch {target} ({e})",
+                summary=f"Audit failed: could not fetch {raw} ({e})",
                 timestamp=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             )
-        return audit_html_content(content, target_name=target, measured_ttfb_ms=ttfb_ms, device=device, min_score=min_score)
+        return audit_html_content(content, target_name=raw, measured_ttfb_ms=ttfb_ms, device=device, min_score=min_score)
 
-    # Local file path
-    file_path = os.path.abspath(target)
+    # Local file path handling (strictly HTML-only in MCP context, full CLI file access when allow_local_file=True)
+    file_path = os.path.abspath(raw)
+    if not allow_local_file and not _is_safe_html_filepath(file_path):
+        raise SSRFBlockedError(
+            "Arbitrary local filesystem reads are blocked in MCP mode. Supply raw HTML, a public http(s) URL, or a local .html/.htm file.",
+            status_code=403,
+            reason="local_file_blocked",
+        )
     if not os.path.exists(file_path):
         return AuditResult(
-            target=target,
+            target=raw,
             score=0,
             grade="F",
             passed=False,
@@ -696,20 +747,20 @@ def audit_target(
                 "title": "Target file does not exist",
                 "severity": "CRITICAL",
                 "category": "TTFB",
-                "description": f"File not found at path: {file_path}",
+                "description": f"File not found at path: {os.path.basename(file_path)}",
                 "recommendation": "Verify the file path exists on the filesystem.",
             }],
             stats={},
-            summary=f"Audit failed: file not found at {file_path}",
+            summary=f"Audit failed: file not found ({os.path.basename(file_path)})",
             timestamp=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         )
 
     t0 = time.perf_counter()
     with open(file_path, "r", encoding="utf-8", errors="replace") as f:
-        content = f.read()
+        content = f.read(MAX_RESPONSE_BYTES)
     t1 = time.perf_counter()
-    ttfb_ms = max(5.0, (t1 - t0) * 1000.0 + 35.0)  # Simulated fast local TTFB
-    return audit_html_content(content, target_name=target, measured_ttfb_ms=ttfb_ms, device=device, min_score=min_score)
+    ttfb_ms = max(5.0, (t1 - t0) * 1000.0 + 35.0)
+    return audit_html_content(content, target_name=raw, measured_ttfb_ms=ttfb_ms, device=device, min_score=min_score)
 
 
 # ---------------------------------------------------------------------------
@@ -1857,8 +1908,10 @@ class MCPServer:
     ) -> Dict[str, Any]:
         content = html
         if not content and file_path:
+            if not _is_safe_html_filepath(os.path.abspath(file_path)):
+                raise SSRFBlockedError("Only safe local .html/.htm files may be read via file_path.", status_code=403)
             with open(file_path, "r", encoding="utf-8", errors="replace") as f:
-                content = f.read()
+                content = f.read(MAX_RESPONSE_BYTES)
         if not content:
             raise ValueError("Must provide either 'html' content string or 'file_path'.")
 
@@ -1892,11 +1945,12 @@ class MCPServer:
         from .budget_simulator import audit_performance_budget
         content = html_or_path
         if len(content) < 4096 and "\n" not in content and os.path.exists(content):
-            try:
-                with open(content, "r", encoding="utf-8", errors="replace") as f:
-                    content = f.read()
-            except Exception:
-                pass
+            if _is_safe_html_filepath(os.path.abspath(content)):
+                try:
+                    with open(content, "r", encoding="utf-8", errors="replace") as f:
+                        content = f.read(MAX_RESPONSE_BYTES)
+                except Exception:
+                    pass
 
         report = audit_performance_budget(
             html_or_resources=content,

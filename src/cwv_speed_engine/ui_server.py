@@ -1,17 +1,20 @@
 """
-CWV Speed Studio UI Server (design influenced by Material 3) for cwv-speed-engine.
-Zero-dependency, high-performance ThreadingHTTPServer providing REST APIs and
-interactive web interface for Core Web Vitals auditing, automated HTML transformation,
-PWA generation, caching headers, performance diffing, and AI Agent MCP hub.
+CWV Speed Studio UI Server (v2.6.0) for cwv-speed-engine.
+Zero-dependency, SSRF-hardened ThreadingHTTPServer providing loopback REST APIs
+and interactive dual-theme web interface for Core Web Vitals auditing, automated
+HTML transformation, PWA generation, caching headers, W3C Speculation Rules,
+performance budgets, performance diffing, and AI Agent MCP hub.
 """
 
 from __future__ import annotations
 
 import argparse
+import html as html_mod
 import http.server
 import io
 import json
 import logging
+import mimetypes
 import os
 import pathlib
 import re
@@ -26,26 +29,133 @@ import webbrowser
 import zipfile
 from typing import Any, Dict, List, Optional, Tuple, Union
 
+from .mcp_server import (
+    MCPServer,
+    SERVER_VERSION,
+    audit_html_content as _core_audit_html_content,
+    get_platform_diagnostics,
+)
+from .url_guard import SSRFBlockedError, safe_fetch_url
+
 logger = logging.getLogger("cwv_speed_engine.ui_server")
 
-# Server start timestamp for uptime tracking
+VERSION = "2.6.0"
 SERVER_START_TIME = time.time()
+MAX_BODY_BYTES = 1_048_576  # 1 MiB strict POST cap
+ALLOWED_BUNDLE_TYPES = frozenset({"pwa", "optimized_html", "starter", "cwv_kit"})
+ALLOWED_PWA_STRATEGIES = frozenset({"stale-while-revalidate", "cache-first", "network-first"})
+
+CSP_HEADER_VALUE = (
+    "default-src 'self'; "
+    "script-src 'self' 'unsafe-inline'; "
+    "style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data: blob:; "
+    "font-src 'self' data:; "
+    "connect-src 'self' http://127.0.0.1:8128 http://localhost:8128; "
+    "object-src 'none'; "
+    "base-uri 'self'; "
+    "frame-ancestors 'self' http://127.0.0.1:3000 http://localhost:3000 http://127.0.0.1:* http://localhost:*"
+)
+
+_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+
+
+def _normalize_rating(rating: str) -> str:
+    r = (rating or "").lower().replace("-", "_")
+    if r == "good":
+        return "GOOD"
+    if r in ("needs_improvement", "fair", "warning"):
+        return "NEEDS_IMPROVEMENT"
+    return "POOR"
+
+
+def _is_valid_loopback_host(host_header: Optional[str]) -> bool:
+    """Validate HTTP Host header against strict loopback allowlist (DNS-rebinding defense)."""
+    if not host_header:
+        return True  # HTTP/1.0 requests without Host on loopback
+    raw = host_header.strip().lower()
+    if not raw or any(ch in raw for ch in (" ", "\t", "\r", "\n", "/", "\\", "@")):
+        return False
+
+    # IPv6 bracketed host: [::1] or [::1]:8128
+    if raw.startswith("["):
+        end = raw.find("]")
+        if end == -1:
+            return False
+        host = raw[1:end]
+        rest = raw[end + 1 :]
+        if rest:
+            if not rest.startswith(":") or not rest[1:].isdigit():
+                return False
+            port = int(rest[1:])
+            if port < 1 or port > 65535:
+                return False
+        return host == "::1"
+
+    # IPv4 / hostname with optional :port
+    if ":" in raw:
+        parts = raw.rsplit(":", 1)
+        host, port_str = parts[0], parts[1]
+        if not port_str.isdigit():
+            return False
+        port = int(port_str)
+        if port < 1 or port > 65535:
+            return False
+    else:
+        host = raw
+
+    return host in ("127.0.0.1", "localhost")
+
+
+def _is_allowed_origin(origin: Optional[str], server_port: int = 8128) -> bool:
+    """Validate Origin header strictly against exact local ports (:8128, :3000, or active port)."""
+    if not origin:
+        return False
+    try:
+        parsed = urllib.parse.urlparse(origin.strip())
+    except Exception:
+        return False
+    if parsed.scheme not in ("http", "https"):
+        return False
+    if parsed.path not in ("", "/") or parsed.params or parsed.query or parsed.fragment:
+        return False
+    host = (parsed.hostname or "").lower()
+    if host not in _LOOPBACK_HOSTS:
+        return False
+    try:
+        port = parsed.port
+    except ValueError:
+        return False
+    if port is None:
+        return False
+    allowed_ports = {8128, 3000, int(server_port)}
+    return port in allowed_ports
+
+
+def _safe_color(value: str, fallback: str) -> str:
+    val = str(value or "").strip()
+    if re.match(r"^#[0-9a-fA-F]{3,8}$", val):
+        return val
+    return fallback
 
 
 # ==============================================================================
-# Core Web Vitals Auditing & Simulation Engine
+# Core Web Vitals Auditing & Simulation Engine (Unified with mcp_server core)
 # ==============================================================================
 
-def audit_html_content(html: str, device: str = "mobile", url_context: str = "") -> Dict[str, Any]:
-    """
-    Performs a deterministic, standards-based Core Web Vitals audit directly
-    on HTML content, checking for Google 2024+ thresholds.
-    """
-    if not html:
+def audit_html_content(
+    html: str,
+    device: str = "mobile",
+    url_context: str = "",
+    measured_ttfb_ms: Optional[float] = None,
+) -> Dict[str, Any]:
+    """Perform a deterministic Core Web Vitals audit unified with the core MCP/CLI engine."""
+    if not html or not html.strip():
         return {
             "score": 0,
             "rating": "POOR",
             "device": device,
+            "url": url_context,
             "metrics": {
                 "lcp": {"value": 5.0, "unit": "s", "rating": "POOR", "target": "< 2.5s"},
                 "cls": {"value": 0.35, "unit": "", "rating": "POOR", "target": "< 0.10"},
@@ -55,291 +165,75 @@ def audit_html_content(html: str, device: str = "mobile", url_context: str = "")
                 "speed_index": {"value": 4.8, "unit": "s", "rating": "POOR", "target": "< 3.4s"},
             },
             "diagnostics": [],
-            "summary": {"passed": 0, "warning": 0, "critical": 1, "total": 1},
+            "summary": {"passed": 0, "warning": 0, "critical": 1, "info": 0, "total": 1},
+            "timestamp": time.time(),
         }
 
+    dev = "desktop" if str(device or "mobile").lower() == "desktop" else "mobile"
+    default_ttfb = 220.0 if dev == "mobile" else 140.0
+    ttfb_in = float(measured_ttfb_ms) if measured_ttfb_ms is not None else default_ttfb
+
+    core_result = _core_audit_html_content(
+        html_text=html,
+        target_name=url_context or "inline.html",
+        measured_ttfb_ms=ttfb_in,
+        device=dev,
+        min_score=85.0,
+    )
+    core_dict = core_result.to_dict()
+    vitals = core_dict["vitals"]
+
+    lcp_val = round(float(vitals["lcp"]["value"]), 2)
+    cls_val = round(float(vitals["cls"]["value"]), 3)
+    inp_val = int(round(float(vitals["inp"]["value"])))
+    fcp_val = round(float(vitals["fcp"]["value"]), 2)
+    ttfb_val = int(round(float(vitals["ttfb"]["value"])))
+    speed_index_val = round(fcp_val * 1.35 + lcp_val * 0.4, 2)
+
     diagnostics: List[Dict[str, Any]] = []
-
-    # Factors affecting metrics
-    lcp_penalties = 0.0
-    cls_penalties = 0.0
-    inp_penalties = 0
-    fcp_penalties = 0.0
-    ttfb_penalties = 0
-
-    # 1. Images missing width and height attributes (CLS-01)
-    img_tags = re.findall(r"<img\b([^>]*)>", html, re.IGNORECASE)
-    missing_dims = 0
-    missing_lazy = 0
-    has_fetchpriority = False
-
-    for idx, attrs in enumerate(img_tags):
-        has_width = bool(re.search(r'\bwidth\s*=\s*["\']?\d+', attrs, re.IGNORECASE))
-        has_height = bool(re.search(r'\bheight\s*=\s*["\']?\d+', attrs, re.IGNORECASE))
-        has_aspect_ratio = "aspect-ratio" in attrs.lower() or "style" in attrs.lower() and "aspect-ratio" in attrs
-
-        if not (has_width and has_height) and not has_aspect_ratio:
-            missing_dims += 1
-
-        if idx > 0 and 'loading="lazy"' not in attrs.lower() and "loading='lazy'" not in attrs.lower():
-            missing_lazy += 1
-
-        if 'fetchpriority="high"' in attrs.lower() or "fetchpriority='high'" in attrs.lower():
-            has_fetchpriority = True
-
-    if missing_dims > 0:
-        cls_impact = min(0.35, missing_dims * 0.06)
-        cls_penalties += cls_impact
+    for diag in core_dict["diagnostics"]:
+        sev = str(diag.get("severity", "INFO")).upper()
+        passed = sev in ("GOOD", "PASS")
         diagnostics.append({
-            "rule_id": "CLS-01",
-            "category": "Cumulative Layout Shift",
-            "title": f"Image elements missing explicit width and height ({missing_dims} found)",
-            "description": "Images without explicit dimensions cause layout reflows and unexpected shifts as images load.",
-            "severity": "CRITICAL" if missing_dims > 2 else "WARNING",
-            "impact": f"+{cls_impact:.3f} CLS",
-            "recommendation": "Add width and height attributes or CSS aspect-ratio to all <img> elements.",
-            "passed": False,
-        })
-    else:
-        diagnostics.append({
-            "rule_id": "CLS-01",
-            "category": "Cumulative Layout Shift",
-            "title": "All images have explicit dimensions",
-            "description": "Image layout boxes are reserved prior to loading, preventing layout shifts.",
-            "severity": "PASS",
-            "impact": "0 CLS shift",
-            "recommendation": "Maintain aspect-ratio and explicit dimensions for responsive images.",
-            "passed": True,
+            "rule_id": diag.get("id", "CWV-RULE"),
+            "category": diag.get("category", "Performance"),
+            "title": diag.get("title", ""),
+            "description": diag.get("description", ""),
+            "severity": "PASS" if passed else sev,
+            "impact": diag.get("savings") or ("Optimal" if passed else f"{diag.get('category', 'CWV')} impact"),
+            "recommendation": diag.get("recommendation", ""),
+            "passed": passed,
         })
 
-    # 2. Font Display Swap & Preconnect (CLS-02 & LCP-03)
-    has_fonts = bool(re.search(r"fonts\.(googleapis|gstatic)\.com|@font-face", html, re.IGNORECASE))
-    has_font_swap = "display=swap" in html or bool(re.search(r"font-display:\s*swap", html, re.IGNORECASE))
-    has_font_preconnect = bool(re.search(r'<link[^>]*rel=["\']preconnect["\'][^>]*fonts\.', html, re.IGNORECASE))
+    score = int(core_dict["score"])
+    rating = "GOOD" if score >= 90 else ("NEEDS_IMPROVEMENT" if score >= 50 else "POOR")
 
-    if has_fonts and not has_font_swap:
-        cls_penalties += 0.08
-        fcp_penalties += 0.3
-        diagnostics.append({
-            "rule_id": "CLS-02",
-            "category": "Web Fonts",
-            "title": "Web fonts missing font-display: swap",
-            "description": "Without font-display: swap, text remains invisible (FOIT) until custom fonts load, then triggers layout shift.",
-            "severity": "WARNING",
-            "impact": "+0.080 CLS, +300ms FCP",
-            "recommendation": "Append &display=swap to Google Fonts URLs or declare font-display: swap in @font-face rules.",
-            "passed": False,
-        })
-    elif has_fonts:
-        diagnostics.append({
-            "rule_id": "CLS-02",
-            "category": "Web Fonts",
-            "title": "Font display swap configured properly",
-            "description": "Fallback fonts render immediately, preventing Flash of Invisible Text.",
-            "severity": "PASS",
-            "impact": "Zero FOIT penalty",
-            "recommendation": "Use size-adjust in font-face for ultra-tight fallback alignment.",
-            "passed": True,
-        })
-
-    if has_fonts and not has_font_preconnect:
-        lcp_penalties += 0.4
-        fcp_penalties += 0.35
-        diagnostics.append({
-            "rule_id": "LCP-03",
-            "category": "Resource Delivery",
-            "title": "Missing preconnect for font CDN origins",
-            "description": "Connecting early to third-party font hosts eliminates round-trip connection overhead.",
-            "severity": "WARNING",
-            "impact": "+400ms LCP, +350ms FCP",
-            "recommendation": 'Add <link rel="preconnect" href="https://fonts.googleapis.com"> and <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin> to <head>.',
-            "passed": False,
-        })
-
-    # 3. Synchronous / Render-blocking Scripts in <head> (INP-01 & LCP-02)
-    head_match = re.search(r"<head\b[^>]*>(.*?)</head>", html, re.IGNORECASE | re.DOTALL)
-    head_content = head_match.group(1) if head_match else ""
-
-    scripts_in_head = re.findall(r"<script\b([^>]*)>", head_content, re.IGNORECASE)
-    blocking_scripts = 0
-    for s_attrs in scripts_in_head:
-        if "src=" in s_attrs.lower():
-            if "defer" not in s_attrs.lower() and "async" not in s_attrs.lower() and 'type="module"' not in s_attrs.lower():
-                blocking_scripts += 1
-
-    if blocking_scripts > 0:
-        inp_penalties += blocking_scripts * 80
-        fcp_penalties += blocking_scripts * 0.45
-        lcp_penalties += blocking_scripts * 0.40
-        diagnostics.append({
-            "rule_id": "INP-01",
-            "category": "Interaction to Next Paint",
-            "title": f"Render-blocking scripts in <head> ({blocking_scripts} found)",
-            "description": "Parser-blocking synchronous scripts stop DOM construction and increase Main Thread blocking time.",
-            "severity": "CRITICAL" if blocking_scripts > 1 else "WARNING",
-            "impact": f"+{blocking_scripts * 80}ms INP, +{blocking_scripts * 0.4:.1f}s FCP",
-            "recommendation": "Add defer or async attribute to all external script tags or migrate them to type='module'.",
-            "passed": False,
-        })
-    else:
-        diagnostics.append({
-            "rule_id": "INP-01",
-            "category": "Interaction to Next Paint",
-            "title": "No render-blocking scripts detected in <head>",
-            "description": "Scripts are non-blocking or deferred, freeing main thread for early paint.",
-            "severity": "PASS",
-            "impact": "Optimal Main Thread interactivity",
-            "recommendation": "Keep script execution chunked under 50ms using scheduler.yield().",
-            "passed": True,
-        })
-
-    # 4. Hero / LCP Image Optimization (LCP-01)
-    if len(img_tags) > 0:
-        if not has_fetchpriority:
-            lcp_penalties += 0.6
-            diagnostics.append({
-                "rule_id": "LCP-01",
-                "category": "Largest Contentful Paint",
-                "title": "LCP Hero image missing fetchpriority='high'",
-                "description": "The primary hero image should be prioritized by the browser preload scanner.",
-                "severity": "WARNING",
-                "impact": "+600ms LCP delay",
-                "recommendation": 'Add fetchpriority="high" and loading="eager" to the above-the-fold hero image.',
-                "passed": False,
-            })
-        else:
-            diagnostics.append({
-                "rule_id": "LCP-01",
-                "category": "Largest Contentful Paint",
-                "title": "Hero image has fetchpriority='high'",
-                "description": "The browser preload scanner prioritizes hero image fetch before stylesheet execution.",
-                "severity": "PASS",
-                "impact": "-600ms LCP win",
-                "recommendation": "Ensure responsive srcset sources provide modern WebP/AVIF formats.",
-                "passed": True,
-            })
-
-    # 5. Native Lazy Loading for Below-Fold Images (LCP-04)
-    if missing_lazy > 1:
-        lcp_penalties += min(0.5, missing_lazy * 0.08)
-        diagnostics.append({
-            "rule_id": "LCP-04",
-            "category": "Resource Bandwidth",
-            "title": f"Below-the-fold images missing loading='lazy' ({missing_lazy} found)",
-            "description": "Downloading off-screen images competes with critical above-the-fold resources for network bandwidth.",
-            "severity": "INFO",
-            "impact": f"+{min(0.5, missing_lazy * 0.08):.2f}s Network Contention",
-            "recommendation": 'Add loading="lazy" and decoding="async" to all non-hero images.',
-            "passed": False,
-        })
-
-    # 6. Progressive Web App & Offline readiness (PWA-01)
-    has_manifest = bool(re.search(r'<link[^>]*rel=["\']manifest["\']', html, re.IGNORECASE))
-    has_sw = bool(re.search(r"serviceWorker\.register|navigator\.serviceWorker", html, re.IGNORECASE))
-
-    if not has_manifest:
-        diagnostics.append({
-            "rule_id": "PWA-01",
-            "category": "Progressive Web App",
-            "title": "Missing Web App Manifest (<link rel='manifest'>)",
-            "description": "Web app manifest enables app installation, splash screens, theme colors, and standalone display.",
-            "severity": "INFO",
-            "impact": "Installability & Offline caching",
-            "recommendation": "Link a site.webmanifest file in the <head> with app icons and theme configuration.",
-            "passed": False,
-        })
-    else:
-        diagnostics.append({
-            "rule_id": "PWA-01",
-            "category": "Progressive Web App",
-            "title": "Web App Manifest linked properly",
-            "description": "PWA manifest is referenced in <head>.",
-            "severity": "PASS",
-            "impact": "Ready for installation",
-            "recommendation": "Verify service worker precaching and background sync.",
-            "passed": True,
-        })
-
-    # 7. OpenGraph and Social Discovery (OG-01)
-    has_og_title = bool(re.search(r'<meta[^>]*property=["\']og:title["\']', html, re.IGNORECASE))
-    has_og_image = bool(re.search(r'<meta[^>]*property=["\']og:image["\']', html, re.IGNORECASE))
-
-    if not (has_og_title and has_og_image):
-        diagnostics.append({
-            "rule_id": "OG-01",
-            "category": "Social & Search Discovery",
-            "title": "Incomplete OpenGraph / Social Meta Tags",
-            "description": "Missing og:title, og:image, or twitter:card reduces CTR on Google SERP and social channels.",
-            "severity": "INFO",
-            "impact": "Rich snippet preview",
-            "recommendation": "Add OpenGraph meta tags for title, description, image, and canonical URL.",
-            "passed": False,
-        })
-
-    # Calculate baseline values based on device
-    is_mobile = device.lower() == "mobile"
-    base_lcp = 1.6 if is_mobile else 1.1
-    base_cls = 0.015
-    base_inp = 85 if is_mobile else 45
-    base_fcp = 1.1 if is_mobile else 0.7
-    base_ttfb = 220 if is_mobile else 140
-
-    calc_lcp = round(base_lcp + lcp_penalties, 2)
-    calc_cls = round(base_cls + cls_penalties, 3)
-    calc_inp = int(base_inp + inp_penalties)
-    calc_fcp = round(base_fcp + fcp_penalties, 2)
-    calc_ttfb = int(base_ttfb + ttfb_penalties)
-    calc_speed_index = round(calc_fcp * 1.35 + calc_lcp * 0.4, 2)
-
-    # Rate individual metrics
-    def rate_lcp(v: float) -> str:
-        return "GOOD" if v <= 2.5 else ("NEEDS_IMPROVEMENT" if v <= 4.0 else "POOR")
-
-    def rate_cls(v: float) -> str:
-        return "GOOD" if v <= 0.10 else ("NEEDS_IMPROVEMENT" if v <= 0.25 else "POOR")
-
-    def rate_inp(v: int) -> str:
-        return "GOOD" if v <= 200 else ("NEEDS_IMPROVEMENT" if v <= 500 else "POOR")
-
-    def rate_fcp(v: float) -> str:
-        return "GOOD" if v <= 1.8 else ("NEEDS_IMPROVEMENT" if v <= 3.0 else "POOR")
-
-    def rate_ttfb(v: int) -> str:
-        return "GOOD" if v <= 800 else ("NEEDS_IMPROVEMENT" if v <= 1800 else "POOR")
-
-    # Overall Score calculation (0-100)
-    score_pts = 100
-    if calc_lcp > 2.5:
-        score_pts -= min(35, int((calc_lcp - 2.5) * 16))
-    if calc_cls > 0.10:
-        score_pts -= min(35, int((calc_cls - 0.10) * 150))
-    if calc_inp > 200:
-        score_pts -= min(30, int((calc_inp - 200) / 12))
-    if calc_fcp > 1.8:
-        score_pts -= min(15, int((calc_fcp - 1.8) * 10))
-
-    final_score = max(5, min(100, score_pts))
-    rating = "GOOD" if final_score >= 90 else ("NEEDS_IMPROVEMENT" if final_score >= 50 else "POOR")
-
-    passed_count = sum(1 for d in diagnostics if d.get("passed", False))
-    critical_count = sum(1 for d in diagnostics if d.get("severity") == "CRITICAL")
-    warning_count = sum(1 for d in diagnostics if d.get("severity") == "WARNING")
-    info_count = sum(1 for d in diagnostics if d.get("severity") == "INFO")
+    passed_count = sum(1 for d in diagnostics if d["passed"])
+    critical_count = sum(1 for d in diagnostics if d["severity"] == "CRITICAL")
+    warning_count = sum(1 for d in diagnostics if d["severity"] == "WARNING")
+    info_count = sum(1 for d in diagnostics if d["severity"] == "INFO")
 
     return {
-        "score": final_score,
+        "score": score,
+        "grade": core_dict["grade"],
         "rating": rating,
-        "device": device,
+        "device": dev,
         "url": url_context,
         "metrics": {
-            "lcp": {"value": calc_lcp, "unit": "s", "rating": rate_lcp(calc_lcp), "target": "< 2.5s"},
-            "cls": {"value": calc_cls, "unit": "", "rating": rate_cls(calc_cls), "target": "< 0.10"},
-            "inp": {"value": calc_inp, "unit": "ms", "rating": rate_inp(calc_inp), "target": "< 200ms"},
-            "fcp": {"value": calc_fcp, "unit": "s", "rating": rate_fcp(calc_fcp), "target": "< 1.8s"},
-            "ttfb": {"value": calc_ttfb, "unit": "ms", "rating": rate_ttfb(calc_ttfb), "target": "< 800ms"},
-            "speed_index": {"value": calc_speed_index, "unit": "s", "rating": rate_fcp(calc_speed_index), "target": "< 3.4s"},
+            "lcp": {"value": lcp_val, "unit": "s", "rating": _normalize_rating(vitals["lcp"]["rating"]), "target": "< 2.5s"},
+            "cls": {"value": cls_val, "unit": "", "rating": _normalize_rating(vitals["cls"]["rating"]), "target": "< 0.10"},
+            "inp": {"value": inp_val, "unit": "ms", "rating": _normalize_rating(vitals["inp"]["rating"]), "target": "< 200ms"},
+            "fcp": {"value": fcp_val, "unit": "s", "rating": _normalize_rating(vitals["fcp"]["rating"]), "target": "< 1.8s"},
+            "ttfb": {"value": ttfb_val, "unit": "ms", "rating": _normalize_rating(vitals["ttfb"]["rating"]), "target": "< 800ms"},
+            "speed_index": {
+                "value": speed_index_val,
+                "unit": "s",
+                "rating": "GOOD" if speed_index_val <= 3.4 else ("NEEDS_IMPROVEMENT" if speed_index_val <= 5.8 else "POOR"),
+                "target": "< 3.4s",
+            },
         },
         "diagnostics": diagnostics,
+        "stats": core_dict.get("stats", {}),
         "summary": {
             "passed": passed_count,
             "warning": warning_count,
@@ -351,69 +245,39 @@ def audit_html_content(html: str, device: str = "mobile", url_context: str = "")
     }
 
 
-def audit_url(url: str, device: str = "mobile", timeout: int = 10) -> Dict[str, Any]:
-    """
-    Fetches a live URL, measures TTFB, inspects response headers,
-    and runs the CWV audit on the returned HTML.
-    """
-    if not url.startswith(("http://", "https://")):
-        url = "https://" + url
-
+def audit_url(url: str, device: str = "mobile", timeout: int = 5) -> Dict[str, Any]:
+    """Fetch a validated public URL with SSRF guardrails and run the unified CWV audit."""
     headers = {
         "User-Agent": (
             "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 "
-            "(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 CWVSpeedStudio/1.0"
-            if device.lower() == "mobile"
-            else "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-            "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 CWVSpeedStudio/1.0"
+            "(KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36 CWVSpeedStudio/2.6.0"
+            if str(device).lower() == "mobile"
+            else "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+            "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 CWVSpeedStudio/2.6.0"
         ),
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         "Accept-Encoding": "gzip, deflate",
     }
 
-    req = urllib.request.Request(url, headers=headers)
-    t0 = time.time()
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as response:
-            t1 = time.time()
-            ttfb_ms = int((t1 - t0) * 1000)
-            raw_data = response.read()
+    # Raises SSRFBlockedError immediately for disallowed schemes, loopback, RFC1918, metadata, bad redirects
+    raw_bytes, resp_headers, ttfb_ms, final_url = safe_fetch_url(
+        url,
+        headers=headers,
+        timeout=min(float(timeout), 5.0),
+    )
 
-            content_encoding = response.headers.get("Content-Encoding", "").lower()
-            if content_encoding == "gzip":
-                import gzip
-                try:
-                    raw_data = gzip.decompress(raw_data)
-                except Exception:
-                    pass
-            elif content_encoding == "deflate":
-                import zlib
-                try:
-                    raw_data = zlib.decompress(raw_data)
-                except Exception:
-                    pass
+    charset = "utf-8"
+    content_type = resp_headers.get("content-type", "")
+    if "charset=" in content_type.lower():
+        charset = content_type.lower().split("charset=", 1)[-1].split(";", 1)[0].strip() or "utf-8"
 
-            charset = "utf-8"
-            content_type = response.headers.get("Content-Type", "")
-            if "charset=" in content_type:
-                charset = content_type.split("charset=")[-1].split(";")[0].strip()
+    html_doc = raw_bytes.decode(charset, errors="replace")
+    res = audit_html_content(html_doc, device=device, url_context=final_url, measured_ttfb_ms=ttfb_ms)
 
-            html = raw_data.decode(charset, errors="replace")
-            res = audit_html_content(html, device=device, url_context=url)
-
-            # Override measured TTFB
-            res["metrics"]["ttfb"]["value"] = ttfb_ms
-            res["metrics"]["ttfb"]["rating"] = "GOOD" if ttfb_ms <= 800 else ("NEEDS_IMPROVEMENT" if ttfb_ms <= 1800 else "POOR")
-            res["response_headers"] = dict(response.headers)
-            return res
-
-    except Exception as e:
-        logger.warning(f"Error fetching URL {url}: {e}")
-        # Return realistic fallback audit for preview / mock environments
-        mock_html = f"<!DOCTYPE html><html><head><title>Audited Site: {url}</title></head><body><h1>Audited Site</h1><p>Failed to connect: {e}</p></body></html>"
-        res = audit_html_content(mock_html, device=device, url_context=url)
-        res["fetch_error"] = str(e)
-        return res
+    # Expose only safe caching/content metadata (never raw internal headers)
+    safe_header_keys = ("content-type", "cache-control", "content-encoding", "vary", "etag")
+    res["cache_headers"] = {k: resp_headers[k] for k in safe_header_keys if k in resp_headers}
+    return res
 
 
 # ==============================================================================
@@ -421,16 +285,7 @@ def audit_url(url: str, device: str = "mobile", timeout: int = 10) -> Dict[str, 
 # ==============================================================================
 
 def transform_html(html: str, options: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """
-    Applies speed optimizations to HTML:
-    - Injects missing image dimensions & aspect-ratio
-    - Injects loading="lazy" & decoding="async"
-    - Injects font preconnects & display=swap
-    - Defers blocking scripts in <head>
-    - Preloads first hero image with fetchpriority="high"
-    - Inlines critical CSS resets
-    - Cleans up whitespace & comments
-    """
+    """Apply deterministic Core Web Vitals optimizations to HTML markup."""
     if not html:
         return {"optimized_html": "", "stats": {}, "changes": []}
 
@@ -443,7 +298,7 @@ def transform_html(html: str, options: Optional[Dict[str, Any]] = None) -> Dict[
         "critical_css": True,
         "minify": False,
     }
-    if options:
+    if isinstance(options, dict):
         opt.update(options)
 
     changes: List[str] = []
@@ -455,9 +310,9 @@ def transform_html(html: str, options: Optional[Dict[str, Any]] = None) -> Dict[
             working_html = re.sub(
                 r'(fonts\.googleapis\.com/css2?\?[^"\'\s>]+)',
                 lambda m: m.group(1) + ("&amp;display=swap" if "&amp;" in m.group(1) else "&display=swap"),
-                working_html
+                working_html,
             )
-            changes.append("Appended &display=swap to Google Fonts links to eliminate text flash (FOIT)")
+            changes.append("Appended &display=swap to Google Fonts links to eliminate FOIT")
 
         preconnect_tags = (
             '    <link rel="preconnect" href="https://fonts.googleapis.com">\n'
@@ -468,25 +323,24 @@ def transform_html(html: str, options: Optional[Dict[str, Any]] = None) -> Dict[
                 working_html = working_html.replace("<head>", f"<head>\n{preconnect_tags}", 1)
             elif "<head " in working_html:
                 working_html = re.sub(r"(<head[^>]*>)", rf"\1\n{preconnect_tags}", working_html, count=1)
-            changes.append("Injected high-priority font preconnect hints for Google Fonts and GStatic")
+            changes.append("Injected font preconnect hints for Google Fonts and GStatic")
 
-    # 2. Defer Render-Blocking Scripts
+    # 2. Defer Render-Blocking Scripts (scoped strictly to <head>)
     if opt.get("defer_scripts"):
         def defer_script_tag(match: re.Match) -> str:
             tag = match.group(0)
-            if "src=" in tag.lower() and "defer" not in tag.lower() and "async" not in tag.lower() and 'type="module"' not in tag.lower():
-                tag = re.sub(r"<script\b", '<script defer', tag, count=1, flags=re.IGNORECASE)
-                return tag
+            lower_tag = tag.lower()
+            if "src=" in lower_tag and "defer" not in lower_tag and "async" not in lower_tag and 'type="module"' not in lower_tag and "type='module'" not in lower_tag:
+                return re.sub(r"<script\b", "<script defer", tag, count=1, flags=re.IGNORECASE)
             return tag
 
-        # Apply inside <head>
         head_match = re.search(r"(<head\b[^>]*>)(.*?)(</head>)", working_html, re.IGNORECASE | re.DOTALL)
         if head_match:
             head_start, head_body, head_end = head_match.group(1), head_match.group(2), head_match.group(3)
             new_head_body = re.sub(r"<script\b[^>]*>", defer_script_tag, head_body, flags=re.IGNORECASE)
             if new_head_body != head_body:
                 working_html = working_html[:head_match.start()] + head_start + new_head_body + head_end + working_html[head_match.end():]
-                changes.append("Added 'defer' attribute to external scripts in <head> to unblock main thread")
+                changes.append("Added 'defer' attribute to external scripts in <head> to unblock parsing")
 
     # 3. Image Dimensions & Aspect-Ratio + Lazy Loading + Hero Preload
     first_img_src = None
@@ -502,26 +356,21 @@ def transform_html(html: str, options: Optional[Dict[str, Any]] = None) -> Dict[
 
         if img_counter == 1:
             first_img_src = src
-            # Hero image: Add fetchpriority="high" and loading="eager"
             if opt.get("preload_hero"):
-                if 'fetchpriority=' not in tag.lower():
+                if "fetchpriority=" not in tag.lower():
                     tag = re.sub(r"<img\b", '<img fetchpriority="high"', tag, count=1, flags=re.IGNORECASE)
-                if 'loading=' not in tag.lower():
+                if "loading=" not in tag.lower():
                     tag = re.sub(r"<img\b", '<img loading="eager"', tag, count=1, flags=re.IGNORECASE)
         else:
-            # Below-fold image: Add loading="lazy" and decoding="async"
             if opt.get("lazy_loading"):
-                if 'loading=' not in tag.lower():
+                if "loading=" not in tag.lower():
                     tag = re.sub(r"<img\b", '<img loading="lazy"', tag, count=1, flags=re.IGNORECASE)
-                if 'decoding=' not in tag.lower():
+                if "decoding=" not in tag.lower():
                     tag = re.sub(r"<img\b", '<img decoding="async"', tag, count=1, flags=re.IGNORECASE)
 
-        # Fix Missing Dimensions
         if opt.get("dimensions"):
-            has_width = bool(re.search(r'\bwidth\s*=', tag, re.IGNORECASE))
-            has_height = bool(re.search(r'\bheight\s*=', tag, re.IGNORECASE))
-            has_style = bool(re.search(r'\bstyle\s*=', tag, re.IGNORECASE))
-
+            has_width = bool(re.search(r"\bwidth\s*=", tag, re.IGNORECASE))
+            has_height = bool(re.search(r"\bheight\s*=", tag, re.IGNORECASE))
             if not (has_width and has_height):
                 if not has_width:
                     tag = re.sub(r"<img\b", '<img width="800"', tag, count=1, flags=re.IGNORECASE)
@@ -532,22 +381,23 @@ def transform_html(html: str, options: Optional[Dict[str, Any]] = None) -> Dict[
 
     working_html = re.sub(r"<img\b[^>]*>", transform_img_tag, working_html, flags=re.IGNORECASE)
     if img_counter > 0:
-        changes.append(f"Optimized {img_counter} image(s): injected explicit dimensions, native lazy loading, and decoding='async'")
+        changes.append(f"Optimized {img_counter} image(s): explicit dimensions, lazy loading, and decoding='async'")
 
     # 4. Preload Hero Image in <head>
     if opt.get("preload_hero") and first_img_src and not first_img_src.startswith("data:"):
-        preload_hero_tag = f'    <link rel="preload" as="image" href="{first_img_src}" fetchpriority="high">\n'
-        if f'href="{first_img_src}"' not in working_html or 'rel="preload"' not in working_html:
+        safe_hero_src = html_mod.escape(first_img_src, quote=True)
+        preload_hero_tag = f'    <link rel="preload" as="image" href="{safe_hero_src}" fetchpriority="high">\n'
+        if f'href="{safe_hero_src}"' not in working_html or 'rel="preload"' not in working_html:
             if "<head>" in working_html:
                 working_html = working_html.replace("<head>", f"<head>\n{preload_hero_tag}", 1)
             elif "<head " in working_html:
                 working_html = re.sub(r"(<head[^>]*>)", rf"\1\n{preload_hero_tag}", working_html, count=1)
-            changes.append(f"Added high-priority preload tag for LCP hero image: {first_img_src}")
+            changes.append(f"Added preload tag for LCP hero image: {first_img_src}")
 
     # 5. Critical CSS Reset Injection
     if opt.get("critical_css"):
         critical_style = (
-            "    <style id=\"cwv-critical-reset\">\n"
+            '    <style id="cwv-critical-reset">\n'
             "      img, video { max-width: 100%; height: auto; display: block; }\n"
             "      .hero-lcp { content-visibility: visible; contain-intrinsic-size: 800px 500px; }\n"
             "      .below-fold { content-visibility: auto; contain-intrinsic-size: 1px 600px; }\n"
@@ -558,15 +408,13 @@ def transform_html(html: str, options: Optional[Dict[str, Any]] = None) -> Dict[
                 working_html = working_html.replace("<head>", f"<head>\n{critical_style}", 1)
             elif "<head " in working_html:
                 working_html = re.sub(r"(<head[^>]*>)", rf"\1\n{critical_style}", working_html, count=1)
-            changes.append("Injected critical CSS reset with content-visibility containment to prevent layout reflows")
+            changes.append("Injected critical CSS reset with content-visibility containment")
 
     # 6. Minification (Optional)
     if opt.get("minify"):
-        # Remove comments except conditional comments
         working_html = re.sub(r"<!--(?!\[if).*?-->", "", working_html, flags=re.DOTALL)
-        # Collapse extra whitespace
         working_html = re.sub(r"\n\s*\n", "\n", working_html)
-        changes.append("Stripped superfluous HTML comments and normalized whitespace")
+        changes.append("Stripped HTML comments and normalized whitespace")
 
     original_size = len(html.encode("utf-8"))
     optimized_size = len(working_html.encode("utf-8"))
@@ -586,28 +434,35 @@ def transform_html(html: str, options: Optional[Dict[str, Any]] = None) -> Dict[
 
 
 # ==============================================================================
-# PWA & Service Worker Studio Generator
+# PWA & Service Worker Studio Generator (HTML-escaped & strategy-accurate)
 # ==============================================================================
 
 def generate_pwa(config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """
-    Generates production-grade PWA web manifest, service worker with chosen
-    caching strategy, offline fallback HTML, and integration snippet.
-    """
+    """Generate sanitized PWA manifest, strategy-specific service worker, and offline HTML."""
     cfg = {
         "name": "CWV Speed App",
         "short_name": "SpeedApp",
-        "theme_color": "#1a73e8",
-        "background_color": "#ffffff",
+        "theme_color": "#047857",
+        "background_color": "#FAF8F3",
         "start_url": "/",
         "display": "standalone",
         "orientation": "portrait-primary",
-        "description": "High-performance Progressive Web App optimized for 100/100 Core Web Vitals.",
+        "description": "Core Web Vitals optimized Progressive Web App.",
         "strategy": "stale-while-revalidate",
         "scope": "/",
     }
-    if config:
-        cfg.update(config)
+    if isinstance(config, dict):
+        for k in cfg:
+            if k in config and config[k] is not None:
+                cfg[k] = str(config[k])
+
+    sw_strategy = cfg["strategy"].lower().strip()
+    if sw_strategy not in ALLOWED_PWA_STRATEGIES:
+        sw_strategy = "stale-while-revalidate"
+
+    safe_theme_color = _safe_color(cfg["theme_color"], "#047857")
+    safe_bg_color = _safe_color(cfg["background_color"], "#FAF8F3")
+    safe_name_html = html_mod.escape(cfg["name"], quote=True)
 
     manifest_dict = {
         "$schema": "https://json.schemastore.org/web-manifest-combined.json",
@@ -618,130 +473,86 @@ def generate_pwa(config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         "scope": cfg["scope"],
         "display": cfg["display"],
         "orientation": cfg["orientation"],
-        "theme_color": cfg["theme_color"],
-        "background_color": cfg["background_color"],
+        "theme_color": safe_theme_color,
+        "background_color": safe_bg_color,
         "categories": ["utilities", "productivity"],
         "icons": [
-            {
-                "src": "/icons/icon-192x192.png",
-                "sizes": "192x192",
-                "type": "image/png",
-                "purpose": "any"
-            },
-            {
-                "src": "/icons/icon-512x512.png",
-                "sizes": "512x512",
-                "type": "image/png",
-                "purpose": "any"
-            },
-            {
-                "src": "/icons/icon-maskable-512x512.png",
-                "sizes": "512x512",
-                "type": "image/png",
-                "purpose": "maskable"
-            }
+            {"src": "/assets/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+            {"src": "/assets/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
         ],
         "shortcuts": [
-            {
-                "name": "Speed Audit",
-                "url": "/?tab=auditor",
-                "description": "Launch Core Web Vitals audit"
-            },
-            {
-                "name": "HTML Transformer",
-                "url": "/?tab=transformer",
-                "description": "Transform HTML for maximum speed"
-            }
-        ]
+            {"name": "Speed Audit", "url": "/?tab=auditor", "description": "Launch Core Web Vitals audit"},
+            {"name": "HTML Transformer", "url": "/?tab=transformer", "description": "Transform HTML for speed"},
+        ],
     }
 
-    sw_strategy = cfg.get("strategy", "stale-while-revalidate")
-    strategy_comment = {
-        "stale-while-revalidate": "Stale-While-Revalidate: Returns cached content instantly while refreshing from network in the background.",
-        "cache-first": "Cache-First: Serves cached static assets immediately; falls back to network only on cache miss.",
-        "network-first": "Network-First: Tries fresh network fetch first; falls back to cache when offline.",
-    }.get(sw_strategy, "Stale-While-Revalidate")
+    if sw_strategy == "cache-first":
+        fetch_body = """  // Strategy: Cache-First (serve cache immediately, fall back to network & populate cache)
+  event.respondWith(
+    caches.match(request).then((cached) => {
+      if (cached) return cached;
+      return fetch(request).then((response) => {
+        if (response && response.status === 200) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      }).catch(() => (request.mode === 'navigate' ? caches.match('/offline.html') : undefined));
+    })
+  );"""
+    elif sw_strategy == "network-first":
+        fetch_body = """  // Strategy: Network-First (always try network, fall back to cache or offline.html)
+  event.respondWith(
+    fetch(request).then((response) => {
+      if (response && response.status === 200) {
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+      }
+      return response;
+    }).catch(() => caches.match(request).then((c) => c || (request.mode === 'navigate' ? caches.match('/offline.html') : undefined)))
+  );"""
+    else:
+        fetch_body = """  // Strategy: Stale-While-Revalidate (instant cache hit + background network refresh)
+  event.respondWith(
+    caches.open(CACHE_NAME).then(async (cache) => {
+      const cached = await cache.match(request);
+      const networkFetch = fetch(request).then((response) => {
+        if (response && response.status === 200) {
+          cache.put(request, response.clone());
+        }
+        return response;
+      }).catch(() => cached || (request.mode === 'navigate' ? caches.match('/offline.html') : undefined));
+      return cached || networkFetch;
+    })
+  );"""
 
     sw_code = f"""/**
- * CWV Speed Studio - Service Worker
- * Strategy: {strategy_comment}
+ * CWV Speed Studio v{VERSION} - Service Worker
+ * Strategy: {sw_strategy}
  */
 
-const CACHE_NAME = 'speed-engine-v1.0.0';
-const STATIC_ASSETS = [
-  '/',
-  '/index.html',
-  '/offline.html',
-  '/site.webmanifest'
-];
+const CACHE_NAME = 'cwv-speed-engine-v{VERSION}';
+const STATIC_ASSETS = ['/', '/index.html', '/offline.html', '/site.webmanifest'];
 
-// 1. Install: Precache shell assets
 self.addEventListener('install', (event) => {{
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {{
-      return cache.addAll(STATIC_ASSETS);
-    }}).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)).then(() => self.skipWaiting())
   );
 }});
 
-// 2. Activate: Clear legacy caches
 self.addEventListener('activate', (event) => {{
   event.waitUntil(
-    caches.keys().then((keys) => {{
-      return Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
-      );
-    }}).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 }});
 
-// 3. Fetch Handler: {sw_strategy}
 self.addEventListener('fetch', (event) => {{
   const request = event.request;
   const url = new URL(request.url);
-
-  // Skip non-GET and chrome-extension schemes
   if (request.method !== 'GET' || !url.protocol.startsWith('http')) return;
-
-  // HTML Navigation Requests: Stale-While-Revalidate with Offline Fallback
-  if (request.mode === 'navigate') {{
-    event.respondWith(
-      caches.open(CACHE_NAME).then(async (cache) => {{
-        const cachedResponse = await cache.match(request);
-        const networkFetch = fetch(request).then((networkResponse) => {{
-          if (networkResponse && networkResponse.status === 200) {{
-            cache.put(request, networkResponse.clone());
-          }}
-          return networkResponse;
-        }}).catch(() => cachedResponse || caches.match('/offline.html'));
-
-        return cachedResponse || networkFetch;
-      }})
-    );
-    return;
-  }}
-
-  // Static Assets (CSS, JS, Fonts, Images): Cache-First
-  if (url.pathname.match(/\\.(js|css|woff2|webp|avif|png|jpg|svg)$/)) {{
-    event.respondWith(
-      caches.match(request).then((cached) => {{
-        if (cached) return cached;
-        return fetch(request).then((response) => {{
-          if (response && response.status === 200) {{
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(request, copy));
-          }}
-          return response;
-        }});
-      }})
-    );
-    return;
-  }}
-
-  // Default: Network with Cache Fallback
-  event.respondWith(
-    fetch(request).catch(() => caches.match(request))
-  );
+{fetch_body}
 }});
 """
 
@@ -750,77 +561,43 @@ self.addEventListener('fetch', (event) => {{
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Offline | {cfg["name"]}</title>
-  <meta name="theme-color" content="{cfg["theme_color"]}">
+  <title>Offline | {safe_name_html}</title>
+  <meta name="theme-color" content="{safe_theme_color}">
   <style>
-    :root {{
-      --google-blue: {cfg["theme_color"]};
-      --google-surface: #ffffff;
-      --google-text: #202124;
-      --google-subtext: #5f6368;
-    }}
     body {{
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Google Sans", sans-serif;
-      background: #f8f9fa;
-      color: var(--google-text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #FAF8F3;
+      color: #101828;
       display: flex;
       align-items: center;
       justify-content: center;
       min-height: 100vh;
       margin: 0;
       padding: 24px;
-      box-sizing: border-box;
     }}
     .offline-card {{
-      background: var(--google-surface);
-      border-radius: 24px;
-      padding: 40px;
-      max-width: 480px;
+      background: #FFFFFF;
+      border-radius: 16px;
+      padding: 36px;
+      max-width: 460px;
       text-align: center;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
-      border: 1px solid #dadce0;
-    }}
-    .offline-icon {{
-      width: 72px;
-      height: 72px;
-      margin-bottom: 20px;
-      fill: var(--google-blue);
-    }}
-    h1 {{
-      font-size: 24px;
-      margin: 0 0 12px;
-      font-weight: 600;
-    }}
-    p {{
-      color: var(--google-subtext);
-      font-size: 15px;
-      line-height: 1.5;
-      margin: 0 0 28px;
+      border: 1px solid rgba(16,24,40,0.12);
     }}
     .retry-btn {{
-      background: var(--google-blue);
-      color: #ffffff;
+      background: {safe_theme_color};
+      color: #FFFFFF;
       border: none;
-      padding: 12px 28px;
-      font-size: 15px;
-      font-weight: 500;
+      padding: 12px 24px;
       border-radius: 9999px;
+      font-weight: 700;
       cursor: pointer;
-      transition: background 0.2s;
-    }}
-    .retry-btn:hover {{
-      background: #1557b0;
     }}
   </style>
 </head>
 <body>
   <div class="offline-card">
-    <svg class="offline-icon" viewBox="0 0 24 24">
-      <path d="M23.64 7c-.45-.34-4.93-3.79-11.64-3.79-6.72 0-11.19 3.45-11.64 3.78L12 21.5 23.64 7zM3.55 7.62C5.9 5.86 8.92 5 12 5c3.08 0 6.1.86 8.45 2.62L12 18.06 3.55 7.62z"/>
-      <path d="M1 1l22 22 1.41-1.41L2.41-.41z"/>
-    </svg>
-    <h1>You're currently offline</h1>
-    <p>Please check your internet connection. {cfg["name"]} has saved your cached resources for instant re-access.</p>
+    <h1>You are currently offline</h1>
+    <p>{safe_name_html} has cached core assets for instant recovery once connectivity returns.</p>
     <button class="retry-btn" onclick="window.location.reload()">Retry Connection</button>
   </div>
 </body>
@@ -828,19 +605,18 @@ self.addEventListener('fetch', (event) => {{
 
     html_snippet = f"""<!-- PWA Head Integration -->
 <link rel="manifest" href="/site.webmanifest">
-<meta name="theme-color" content="{cfg["theme_color"]}">
-<link rel="apple-touch-icon" href="/icons/icon-192x192.png">
+<meta name="theme-color" content="{safe_theme_color}">
+<link rel="apple-touch-icon" href="/assets/icon.png">
 <script>
   if ('serviceWorker' in navigator) {{
     window.addEventListener('load', () => {{
-      navigator.serviceWorker.register('/sw.js')
-        .then(reg => console.log('PWA ServiceWorker registered', reg.scope))
-        .catch(err => console.error('PWA registration failed', err));
+      navigator.serviceWorker.register('/sw.js').catch(() => {{}});
     }});
   }}
 </script>"""
 
     return {
+        "strategy": sw_strategy,
         "manifest": manifest_dict,
         "manifest_json": json.dumps(manifest_dict, indent=2),
         "service_worker": sw_code,
@@ -850,48 +626,48 @@ self.addEventListener('fetch', (event) => {{
 
 
 # ==============================================================================
-# OpenGraph & Social Preview Generator
+# OpenGraph & Social Preview Generator (HTML-escaped)
 # ==============================================================================
 
 def generate_og(config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """
-    Generates rich OpenGraph, Twitter Card, and Google Search preview metadata.
-    """
+    """Generate HTML-escaped OpenGraph, Twitter Card, and Google Search metadata."""
     cfg = {
         "title": "CWV Speed Studio | Core Web Vitals Engine",
-        "description": "High-performance Core Web Vitals optimization, instant HTML transformer, PWA generator, and AI MCP server.",
-        "image": "https://example.com/og-speed-card.png",
-        "url": "https://example.com/",
+        "description": "Core Web Vitals diagnostic engine, HTML AST speed transformer, PWA generator, and 8-tool MCP server.",
+        "image": "/assets/banner.png",
+        "url": "https://cwv-speed-studio.netlify.app/",
         "site_name": "CWV Speed Studio",
-        "twitter_handle": "@CWVSpeedStudio",
+        "twitter_handle": "@1nc0gn30",
     }
-    if config:
-        cfg.update(config)
+    if isinstance(config, dict):
+        for k in cfg:
+            if k in config and config[k] is not None:
+                cfg[k] = str(config[k])
+
+    esc = {k: html_mod.escape(v, quote=True) for k, v in cfg.items()}
 
     tags = [
-        f'<title>{cfg["title"]}</title>',
-        f'<meta name="description" content="{cfg["description"]}">',
-        f'<link rel="canonical" href="{cfg["url"]}">',
-        '<!-- OpenGraph / Facebook -->',
+        f'<title>{esc["title"]}</title>',
+        f'<meta name="description" content="{esc["description"]}">',
+        f'<link rel="canonical" href="{esc["url"]}">',
+        "<!-- OpenGraph / Facebook -->",
         '<meta property="og:type" content="website">',
-        f'<meta property="og:url" content="{cfg["url"]}">',
-        f'<meta property="og:title" content="{cfg["title"]}">',
-        f'<meta property="og:description" content="{cfg["description"]}">',
-        f'<meta property="og:image" content="{cfg["image"]}">',
-        f'<meta property="og:site_name" content="{cfg["site_name"]}">',
-        '<!-- Twitter Card -->',
+        f'<meta property="og:url" content="{esc["url"]}">',
+        f'<meta property="og:title" content="{esc["title"]}">',
+        f'<meta property="og:description" content="{esc["description"]}">',
+        f'<meta property="og:image" content="{esc["image"]}">',
+        f'<meta property="og:site_name" content="{esc["site_name"]}">',
+        "<!-- Twitter Card -->",
         '<meta name="twitter:card" content="summary_large_image">',
-        f'<meta name="twitter:site" content="{cfg["twitter_handle"]}">',
-        f'<meta name="twitter:creator" content="{cfg["twitter_handle"]}">',
-        f'<meta name="twitter:title" content="{cfg["title"]}">',
-        f'<meta name="twitter:description" content="{cfg["description"]}">',
-        f'<meta name="twitter:image" content="{cfg["image"]}">',
+        f'<meta name="twitter:site" content="{esc["twitter_handle"]}">',
+        f'<meta name="twitter:creator" content="{esc["twitter_handle"]}">',
+        f'<meta name="twitter:title" content="{esc["title"]}">',
+        f'<meta name="twitter:description" content="{esc["description"]}">',
+        f'<meta name="twitter:image" content="{esc["image"]}">',
     ]
 
-    html_snippet = "\n".join(tags)
-
     return {
-        "html_snippet": html_snippet,
+        "html_snippet": "\n".join(tags),
         "tags": tags,
         "preview_data": cfg,
     }
@@ -901,23 +677,17 @@ def generate_og(config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
 # Performance Diff Comparator
 # ==============================================================================
 
-def compare_diff(baseline_input: Union[str, Dict[str, Any]], candidate_input: Union[str, Dict[str, Any]], device: str = "mobile") -> Dict[str, Any]:
-    """
-    Compares baseline vs candidate performance reports or HTML code.
-    Returns delta points, metric improvements, and resolved diagnostic issues.
-    """
-    if isinstance(baseline_input, str):
-        baseline_report = audit_html_content(baseline_input, device=device)
-    else:
-        baseline_report = baseline_input
+def compare_diff(
+    baseline_input: Union[str, Dict[str, Any]],
+    candidate_input: Union[str, Dict[str, Any]],
+    device: str = "mobile",
+) -> Dict[str, Any]:
+    """Compare baseline vs candidate HTML or audit reports with exact metric deltas."""
+    baseline_report = audit_html_content(baseline_input, device=device) if isinstance(baseline_input, str) else baseline_input
+    candidate_report = audit_html_content(candidate_input, device=device) if isinstance(candidate_input, str) else candidate_input
 
-    if isinstance(candidate_input, str):
-        candidate_report = audit_html_content(candidate_input, device=device)
-    else:
-        candidate_report = candidate_input
-
-    b_score = baseline_report.get("score", 0)
-    c_score = candidate_report.get("score", 0)
+    b_score = int(baseline_report.get("score", 0))
+    c_score = int(candidate_report.get("score", 0))
     score_delta = c_score - b_score
 
     b_m = baseline_report.get("metrics", {})
@@ -926,13 +696,12 @@ def compare_diff(baseline_input: Union[str, Dict[str, Any]], candidate_input: Un
     def get_delta(metric_name: str, round_digits: int = 2) -> Dict[str, Any]:
         b_val = b_m.get(metric_name, {}).get("value", 0)
         c_val = c_m.get(metric_name, {}).get("value", 0)
-        delta_val = round(c_val - b_val, round_digits) if round_digits > 0 else int(c_val - b_val)
-        improved = delta_val < 0  # for CWV, lower is faster/better
+        delta_val = round(c_val - b_val, round_digits) if round_digits > 0 else int(round(c_val - b_val))
         return {
             "baseline": b_val,
             "candidate": c_val,
             "delta": delta_val,
-            "improved": improved,
+            "improved": delta_val < 0,
             "unit": b_m.get(metric_name, {}).get("unit", ""),
         }
 
@@ -944,7 +713,6 @@ def compare_diff(baseline_input: Union[str, Dict[str, Any]], candidate_input: Un
         "ttfb": get_delta("ttfb", 0),
     }
 
-    # Resolved issues: rules that failed in baseline but passed in candidate
     b_rules = {d.get("rule_id"): d for d in baseline_report.get("diagnostics", [])}
     c_rules = {d.get("rule_id"): d for d in candidate_report.get("diagnostics", [])}
 
@@ -952,13 +720,20 @@ def compare_diff(baseline_input: Union[str, Dict[str, Any]], candidate_input: Un
     for rule_id, b_diag in b_rules.items():
         if not b_diag.get("passed", False):
             c_diag = c_rules.get(rule_id)
-            if c_diag and c_diag.get("passed", False):
+            if c_diag is None or c_diag.get("passed", False):
                 resolved_issues.append({
                     "rule_id": rule_id,
                     "title": b_diag.get("title", ""),
                     "category": b_diag.get("category", ""),
                     "resolved": True,
                 })
+
+    if score_delta > 0:
+        summary = f"Score increased from {b_score} to {c_score} (+{score_delta} pts) with {len(resolved_issues)} issue(s) resolved."
+    elif score_delta < 0:
+        summary = f"Score regressed from {b_score} to {c_score} ({score_delta} pts)."
+    else:
+        summary = f"No score change ({b_score} → {c_score}, 0 pts delta)."
 
     return {
         "baseline_score": b_score,
@@ -970,12 +745,7 @@ def compare_diff(baseline_input: Union[str, Dict[str, Any]], candidate_input: Un
         "metric_deltas": metric_deltas,
         "resolved_issues": resolved_issues,
         "resolved_count": len(resolved_issues),
-        "summary": (
-            f"Score increased from {b_score} to {c_score} (+{score_delta} pts) with "
-            f"{len(resolved_issues)} issue(s) resolved."
-            if score_delta >= 0
-            else f"Score shifted from {b_score} to {c_score} ({score_delta} pts)."
-        ),
+        "summary": summary,
     }
 
 
@@ -984,21 +754,12 @@ def compare_diff(baseline_input: Union[str, Dict[str, Any]], candidate_input: Un
 # ==============================================================================
 
 def export_cache_headers(platform: str, custom_rules: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
-    """
-    Generates production caching and security header configs for:
-    - netlify (_headers & netlify.toml)
-    - vercel (vercel.json)
-    - nginx (nginx.conf)
-    - cloudflare (_headers)
-    - apache (.htaccess)
-    - nextjs (next.config.js headers)
-    """
-    plat = platform.lower().strip()
+    """Generate production caching and security header configs for 6 edge platforms."""
+    plat = str(platform or "netlify").lower().strip()
 
     if plat == "netlify":
         filename = "_headers"
         content = """# Netlify High-Performance Cache & Security Headers
-# 1. Immutable Static Hashed Assets (1 Year Cache)
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable
 /assets/*
@@ -1006,28 +767,18 @@ def export_cache_headers(platform: str, custom_rules: Optional[List[Dict[str, An
 /static/*
   Cache-Control: public, max-age=31536000, immutable
 
-# 2. Modern Font Formats (1 Year Cache + CORS)
 /*.woff2
   Cache-Control: public, max-age=31536000, immutable
-  Access-Control-Allow-Origin: *
-
-# 3. Optimized Media & SVGs (30 Days Cache)
 /*.webp
   Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
 /*.avif
   Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
-/*.svg
-  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
 
-# 4. Service Worker & Manifest (Never Cache / Instant Revalidate)
 /sw.js
   Cache-Control: public, max-age=0, must-revalidate
 /site.webmanifest
   Cache-Control: public, max-age=0, must-revalidate
-/manifest.json
-  Cache-Control: public, max-age=0, must-revalidate
 
-# 5. HTML Pages (Instant Edge Revalidation with SWR)
 /*
   Cache-Control: public, max-age=0, must-revalidate, s-maxage=3600, stale-while-revalidate=86400
   X-Content-Type-Options: nosniff
@@ -1041,15 +792,11 @@ def export_cache_headers(platform: str, custom_rules: Optional[List[Dict[str, An
             "headers": [
                 {
                     "source": "/(.*)\\.(js|css|woff2|avif|webp)",
-                    "headers": [
-                        {"key": "Cache-Control", "value": "public, max-age=31536000, immutable"}
-                    ]
+                    "headers": [{"key": "Cache-Control", "value": "public, max-age=31536000, immutable"}],
                 },
                 {
                     "source": "/(sw\\.js|site\\.webmanifest)",
-                    "headers": [
-                        {"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}
-                    ]
+                    "headers": [{"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}],
                 },
                 {
                     "source": "/(.*)",
@@ -1057,41 +804,31 @@ def export_cache_headers(platform: str, custom_rules: Optional[List[Dict[str, An
                         {"key": "X-Content-Type-Options", "value": "nosniff"},
                         {"key": "X-Frame-Options", "value": "SAMEORIGIN"},
                         {"key": "Referrer-Policy", "value": "strict-origin-when-cross-origin"},
-                        {"key": "Cache-Control", "value": "public, max-age=0, must-revalidate, s-maxage=3600, stale-while-revalidate=86400"}
-                    ]
-                }
+                        {"key": "Cache-Control", "value": "public, max-age=0, must-revalidate, s-maxage=3600, stale-while-revalidate=86400"},
+                    ],
+                },
             ]
         }
         content = json.dumps(config_obj, indent=2)
-
     elif plat == "nginx":
         filename = "nginx.conf"
-        content = """# High-Performance Nginx Core Web Vitals Caching Config
-
-# 1. Gzip & Brotli Compression
+        content = """# Nginx Core Web Vitals Caching Config
 gzip on;
 gzip_vary on;
-gzip_proxied any;
 gzip_comp_level 6;
-gzip_types text/plain text/css text/xml application/json application/javascript application/rss+xml application/atom+xml image/svg+xml;
+gzip_types text/plain text/css application/json application/javascript image/svg+xml;
 
-# 2. Immutable Static Assets (1 Year Cache)
-location ~* \\.(?:css|js|woff2|woff|ttf|eot|avif|webp|png|jpg|jpeg|gif|ico|svg)$ {
+location ~* \\.(?:css|js|woff2|avif|webp|png|jpg|svg)$ {
     expires 1y;
     add_header Cache-Control "public, max-age=31536000, immutable";
-    add_header Access-Control-Allow-Origin "*";
     access_log off;
-    tcp_nodelay off;
-    open_file_cache max=3000 inactive=120s;
 }
 
-# 3. Service Worker & Manifest (No Cache)
 location ~* (?:sw\\.js|site\\.webmanifest|manifest\\.json)$ {
     expires -1;
     add_header Cache-Control "public, max-age=0, must-revalidate";
 }
 
-# 4. HTML Navigation (Edge SWR Revalidation)
 location / {
     add_header Cache-Control "public, max-age=0, must-revalidate, s-maxage=3600, stale-while-revalidate=86400";
     add_header X-Content-Type-Options "nosniff" always;
@@ -1100,7 +837,6 @@ location / {
     try_files $uri $uri/ /index.html;
 }
 """
-
     elif plat == "cloudflare":
         filename = "_headers"
         content = """# Cloudflare Pages / Workers Cache Rules
@@ -1109,51 +845,22 @@ location / {
   X-Frame-Options: SAMEORIGIN
   Referrer-Policy: strict-origin-when-cross-origin
 
-# Immutable Assets
-/static/*
-  Cache-Control: public, max-age=31536000, immutable
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 /*.woff2
   Cache-Control: public, max-age=31536000, immutable
-
-# Service Worker
 /sw.js
   Cache-Control: public, max-age=0, must-revalidate
 """
-
     elif plat == "nextjs":
         filename = "next.config.js"
         content = """/** @type {import('next').NextConfig} */
 const nextConfig = {
-  // 1. Next.js High-Performance Image Optimization
-  images: {
-    formats: ['image/avif', 'image/webp'],
-    deviceSizes: [640, 750, 828, 1080, 1200, 1920],
-    minimumCacheTTL: 31536000,
-  },
-  // 2. Production Caching Headers
+  images: { formats: ['image/avif', 'image/webp'], minimumCacheTTL: 31536000 },
   async headers() {
     return [
-      {
-        source: '/_next/static/:path*',
-        headers: [
-          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }
-        ],
-      },
-      {
-        source: '/fonts/:path*',
-        headers: [
-          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
-          { key: 'Access-Control-Allow-Origin', value: '*' }
-        ],
-      },
-      {
-        source: '/sw.js',
-        headers: [
-          { key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }
-        ],
-      },
+      { source: '/_next/static/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+      { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }] },
       {
         source: '/:path*',
         headers: [
@@ -1165,15 +872,13 @@ const nextConfig = {
     ];
   },
 };
-
 module.exports = nextConfig;
 """
-    else:  # apache default
+    else:
         filename = ".htaccess"
         content = """# Apache Core Web Vitals Speed Headers
 <IfModule mod_expires.c>
   ExpiresActive On
-  ExpiresDefault "access plus 1 month"
   ExpiresByType text/html "access plus 0 seconds"
   ExpiresByType application/javascript "access plus 1 year"
   ExpiresByType text/css "access plus 1 year"
@@ -1181,123 +886,94 @@ module.exports = nextConfig;
   ExpiresByType image/webp "access plus 1 year"
   ExpiresByType image/avif "access plus 1 year"
 </IfModule>
-
 <IfModule mod_headers.c>
   <FilesMatch "\\.(js|css|woff2|webp|avif)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
-  <FilesMatch "(sw\\.js|manifest\\.json)$">
+  <FilesMatch "(sw\\.js|site\\.webmanifest)$">
     Header set Cache-Control "public, max-age=0, must-revalidate"
   </FilesMatch>
 </IfModule>
 """
 
-    return {
-        "platform": plat,
-        "filename": filename,
-        "content": content,
-    }
+    return {"platform": plat, "filename": filename, "content": content}
 
 
 # ==============================================================================
-# AI Agent & Model Context Protocol (MCP) Hub
+# AI Agent & Model Context Protocol (MCP) Hub (Strictly 8 real cwv_* tools)
 # ==============================================================================
 
 def get_mcp_config(client: str = "claude") -> Dict[str, Any]:
-    """
-    Returns ready-to-use configuration for MCP clients (Claude Desktop, Cursor, Cline, Zed).
-    """
-    cli = client.lower().strip()
-    python_exe = sys.executable or "python3"
+    """Return MCP client config aligned strictly with the 8 real cwv_* tools in mcp_server.py."""
+    cli = str(client or "claude").lower().strip()
+    server = MCPServer()
+    tool_names = list(server.tools.keys())
+    available_tools = [
+        {
+            "name": tool.name,
+            "description": tool.description,
+            "parameters": tool.input_schema.get("properties", {}),
+            "required": tool.input_schema.get("required", []),
+        }
+        for tool in server.tools.values()
+    ]
 
     configs = {
         "claude": {
             "mcpServers": {
                 "cwv-speed-engine": {
-                    "command": python_exe,
-                    "args": ["-m", "cwv_speed_engine.mcp_server"],
-                    "env": {
-                        "PYTHONPATH": "src"
-                    }
+                    "command": "cwv-speed-engine",
+                    "args": ["mcp"],
                 }
             }
         },
         "cursor": {
-            "mcp": {
-                "servers": {
-                    "cwv-speed-engine": {
-                        "command": python_exe,
-                        "args": ["-m", "cwv_speed_engine.mcp_server"]
-                    }
+            "mcpServers": {
+                "cwv-speed-engine": {
+                    "command": "cwv-speed-engine",
+                    "args": ["mcp"],
                 }
             }
         },
         "cline": {
             "mcpServers": {
                 "cwv-speed-engine": {
-                    "command": python_exe,
-                    "args": ["-m", "cwv_speed_engine.mcp_server"],
+                    "command": "cwv-speed-engine",
+                    "args": ["mcp"],
                     "disabled": False,
-                    "autoApprove": [
-                        "audit_url",
-                        "audit_html",
-                        "transform_html",
-                        "generate_pwa",
-                        "generate_cache_headers"
-                    ]
+                    "autoApprove": tool_names,
+                }
+            }
+        },
+        "windsurf": {
+            "mcpServers": {
+                "cwv-speed-engine": {
+                    "command": "cwv-speed-engine",
+                    "args": ["mcp"],
                 }
             }
         },
         "zed": {
-            "context_servers": [
-                {
-                    "id": "cwv-speed-engine",
+            "context_servers": {
+                "cwv-speed-engine": {
                     "command": {
-                        "path": python_exe,
-                        "args": ["-m", "cwv_speed_engine.mcp_server"]
+                        "path": "cwv-speed-engine",
+                        "args": ["mcp"],
                     }
                 }
-            ]
-        }
+            }
+        },
     }
 
     selected = configs.get(cli, configs["claude"])
     return {
         "client": cli,
+        "version": VERSION,
+        "transport": "stdio",
+        "tool_count": len(available_tools),
         "config": selected,
         "json_str": json.dumps(selected, indent=2),
-        "available_tools": [
-            {
-                "name": "audit_url",
-                "description": "Performs comprehensive Core Web Vitals audit on a live URL.",
-                "parameters": {"url": "string", "device": "mobile | desktop"}
-            },
-            {
-                "name": "audit_html",
-                "description": "Audits raw HTML content for LCP, CLS, INP, FCP, and TTFB bottlenecks.",
-                "parameters": {"html": "string", "device": "mobile | desktop"}
-            },
-            {
-                "name": "transform_html",
-                "description": "Automated speed optimization of HTML markup (dimensions, lazy load, fonts, defer).",
-                "parameters": {"html": "string", "options": "object"}
-            },
-            {
-                "name": "generate_pwa",
-                "description": "Generates PWA manifest, service worker caching code, and offline fallback.",
-                "parameters": {"name": "string", "short_name": "string", "theme_color": "string", "strategy": "string"}
-            },
-            {
-                "name": "generate_cache_headers",
-                "description": "Generates optimized Cache-Control headers for Netlify, Vercel, Nginx, or Next.js.",
-                "parameters": {"platform": "netlify | vercel | nginx | cloudflare | nextjs"}
-            },
-            {
-                "name": "compare_performance",
-                "description": "Compares baseline vs candidate performance diff and calculates score improvement.",
-                "parameters": {"baseline_html": "string", "candidate_html": "string"}
-            }
-        ]
+        "available_tools": available_tools,
     }
 
 
@@ -1306,28 +982,44 @@ def get_mcp_config(client: str = "claude") -> Dict[str, Any]:
 # ==============================================================================
 
 def create_zip_bundle(bundle_type: str, data: Dict[str, Any]) -> bytes:
-    """
-    Creates an in-memory zip archive for downloading PWA bundles, optimized HTML,
-    or production configs.
-    """
+    """Create an in-memory ZIP archive for PWA, optimized HTML, starter, or cwv_kit bundles."""
+    if bundle_type not in ALLOWED_BUNDLE_TYPES:
+        raise ValueError(f"Unsupported bundle_type '{bundle_type}'. Allowed: {sorted(ALLOWED_BUNDLE_TYPES)}")
+
+    payload = data if isinstance(data, dict) else {}
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         if bundle_type == "pwa":
-            pwa_res = generate_pwa(data)
+            pwa_res = generate_pwa(payload)
             zf.writestr("site.webmanifest", pwa_res["manifest_json"])
             zf.writestr("sw.js", pwa_res["service_worker"])
             zf.writestr("offline.html", pwa_res["offline_html"])
             zf.writestr("pwa-head-snippet.html", pwa_res["html_snippet"])
-            zf.writestr("README.md", "# PWA Production Bundle\n\nGenerated by CWV Speed Studio.\nPlace `site.webmanifest`, `sw.js`, and `offline.html` in your public root directory.")
-
+            zf.writestr("README.md", f"# PWA Production Bundle (CWV Speed Engine v{VERSION})\n\nPlace `site.webmanifest`, `sw.js`, and `offline.html` in your public root directory.\n")
         elif bundle_type == "optimized_html":
-            raw_html = data.get("html", "<!DOCTYPE html><html><body><h1>Speed Studio</h1></body></html>")
-            opt_res = transform_html(raw_html, data.get("options", {}))
+            raw_html = str(payload.get("html") or "<!DOCTYPE html><html><body><h1>CWV Speed Studio</h1></body></html>")
+            opt_res = transform_html(raw_html, payload.get("options"))
             zf.writestr("index.optimized.html", opt_res["optimized_html"])
             zf.writestr("optimization-report.json", json.dumps(opt_res["stats"], indent=2))
+        elif bundle_type == "cwv_kit":
+            from .budget_simulator import audit_performance_budget
+            from .speculation_engine import generate_speculation_plan
 
-        else:  # starter kit default
-            pwa_res = generate_pwa(data)
+            raw_html = str(payload.get("html") or "<!DOCTYPE html><html><head><title>App</title></head><body><a href='/docs'>Docs</a></body></html>")
+            base_url = str(payload.get("base_url") or "https://example.com")
+            aggressiveness = str(payload.get("aggressiveness") or "balanced")
+            budget_report = audit_performance_budget(raw_html, target_name="CWV Kit Export")
+            spec_plan = generate_speculation_plan(raw_html, base_url=base_url, aggressiveness=aggressiveness)
+            pwa_res = generate_pwa(payload)
+
+            zf.writestr("budget.json", json.dumps(budget_report.lighthouse_budget_json, indent=2))
+            zf.writestr("speculation-rules.html", spec_plan.speculation_rules_script_tag)
+            zf.writestr("_headers", export_cache_headers("netlify")["content"])
+            zf.writestr("site.webmanifest", pwa_res["manifest_json"])
+            zf.writestr("sw.js", pwa_res["service_worker"])
+            zf.writestr("offline.html", pwa_res["offline_html"])
+        else:  # starter
+            pwa_res = generate_pwa(payload)
             zf.writestr("site.webmanifest", pwa_res["manifest_json"])
             zf.writestr("sw.js", pwa_res["service_worker"])
             zf.writestr("offline.html", pwa_res["offline_html"])
@@ -1341,167 +1033,306 @@ def create_zip_bundle(bundle_type: str, data: Dict[str, Any]) -> bytes:
     return buf.getvalue()
 
 
-# ==============================================================================
-# Fallback HTML (Used if public/index.html is missing on disk)
-# ==============================================================================
-
-FALLBACK_INDEX_HTML = """<!DOCTYPE html>
+FALLBACK_INDEX_HTML = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CWV Speed Studio | Core Web Vitals Engine</title>
-  <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8f9fa; color: #202124; margin: 0; padding: 24px; }
-    .container { max-width: 900px; margin: 0 auto; background: #fff; padding: 32px; border-radius: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-    h1 { color: #1a73e8; font-size: 24px; display: flex; align-items: center; gap: 8px; }
-    .badge { background: #e8f0fe; color: #1a73e8; padding: 4px 12px; border-radius: 12px; font-size: 13px; font-weight: 500; }
-  </style>
+  <title>CWV Speed Studio v{VERSION} | Core Web Vitals Engine</title>
 </head>
 <body>
-  <div class="container">
-    <h1>⚡ CWV Speed Studio <span class="badge">Running</span></h1>
-    <p>Core Web Vitals Speed Engine server is active. Please place <code>public/index.html</code> in the project directory for full Web Studio UI (design influenced by Material 3).</p>
-    <p>API endpoints are active at <code>/api/audit</code>, <code>/api/optimize</code>, <code>/api/pwa/generate</code>, <code>/api/diff</code>, and <code>/api/health</code>.</p>
-  </div>
+  <main style="max-width:720px;margin:48px auto;font-family:system-ui,sans-serif;padding:0 16px;">
+    <h1>CWV Speed Studio v{VERSION}</h1>
+    <p>Core Web Vitals Speed Engine server is active. Place <code>public/index.html</code> in the web root for the full UI.</p>
+  </main>
 </body>
 </html>
 """
 
 
 # ==============================================================================
-# HTTP Request Handler
+# Hardened Loopback HTTP Request Handler
 # ==============================================================================
 
 class SpeedStudioRequestHandler(http.server.SimpleHTTPRequestHandler):
-    """
-    REST API & Static File Request Handler for Google Speed Studio.
-    Zero external dependencies, supports full CORS, JSON APIs, and Zip downloads.
-    """
+    """Hardened loopback REST API & static file handler for CWV Speed Engine."""
 
     def __init__(self, *args, directory: Optional[str] = None, **kwargs):
         if directory is None:
-            # Look for public/ directory relative to repository root
             base_dir = pathlib.Path(__file__).resolve().parent.parent.parent
             public_dir = base_dir / "public"
             directory = str(public_dir) if public_dir.exists() else str(base_dir)
+        self._public_root = pathlib.Path(directory).resolve()
         super().__init__(*args, directory=directory, **kwargs)
 
     def log_message(self, format: str, *args: Any) -> None:
-        logger.debug(f"{self.address_string()} - - [{self.log_date_time_string()}] {format % args}")
+        logger.debug("%s - - [%s] %s", self.address_string(), self.log_date_time_string(), format % args)
 
-    def _send_cors_headers(self) -> None:
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS, HEAD")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With")
+    def _active_port(self) -> int:
+        try:
+            return int(self.server.server_port)
+        except Exception:
+            return 8128
 
-    def do_OPTIONS(self) -> None:
-        self.send_response(204)
-        self._send_cors_headers()
-        self.end_headers()
+    def _send_security_headers(self) -> None:
+        self.send_header("X-Frame-Options", "SAMEORIGIN")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.send_header("Content-Security-Policy", CSP_HEADER_VALUE)
 
-    def _send_json(self, status: int, data: Any) -> None:
+    def _send_cors_headers(self, *, allow_if_valid: bool = True) -> None:
+        origin = self.headers.get("Origin")
+        self.send_header("Vary", "Origin")
+        if allow_if_valid and origin and _is_allowed_origin(origin, self._active_port()):
+            self.send_header("Access-Control-Allow-Origin", origin.strip())
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS, HEAD")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Requested-With")
+
+    def _send_json(self, status: int, data: Any, *, head_only: bool = False, allow_cors: bool = True) -> None:
         body = json.dumps(data).encode("utf-8")
         self.send_response(status)
-        self._send_cors_headers()
+        self._send_security_headers()
+        self._send_cors_headers(allow_if_valid=allow_cors)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
-        self.wfile.write(body)
+        if not head_only:
+            self.wfile.write(body)
 
-    def _read_json_body(self) -> Dict[str, Any]:
+    def _send_bytes(
+        self,
+        status: int,
+        body: bytes,
+        content_type: str,
+        *,
+        head_only: bool = False,
+        extra_headers: Optional[Dict[str, str]] = None,
+    ) -> None:
+        self.send_response(status)
+        self._send_security_headers()
+        self._send_cors_headers(allow_if_valid=True)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        if extra_headers:
+            for k, v in extra_headers.items():
+                self.send_header(k, v)
+        self.end_headers()
+        if not head_only:
+            self.wfile.write(body)
+
+    def _enforce_host(self, *, head_only: bool = False) -> bool:
+        if not _is_valid_loopback_host(self.headers.get("Host")):
+            self._send_json(
+                403,
+                {"error": "Forbidden: invalid Host header (loopback only)", "status": 403},
+                head_only=head_only,
+                allow_cors=False,
+            )
+            return False
+        return True
+
+    def _enforce_origin_for_mutation(self) -> bool:
+        origin = self.headers.get("Origin")
+        if origin is not None and not _is_allowed_origin(origin, self._active_port()):
+            self._send_json(
+                403,
+                {"error": "Forbidden: Origin not permitted by loopback CORS policy", "status": 403},
+                allow_cors=False,
+            )
+            return False
+        return True
+
+    def _read_json_body(self) -> Tuple[Optional[Dict[str, Any]], Optional[Tuple[int, str]]]:
+        raw_len = self.headers.get("Content-Length")
+        if raw_len is None:
+            return {}, None
         try:
-            content_length = int(self.headers.get("Content-Length", 0))
-            if content_length <= 0:
-                return {}
-            raw_body = self.rfile.read(content_length).decode("utf-8")
-            return json.loads(raw_body) if raw_body else {}
-        except Exception as e:
-            logger.warning(f"Error parsing JSON request body: {e}")
-            return {}
+            content_length = int(raw_len)
+        except ValueError:
+            return None, (400, "Invalid Content-Length header")
+        if content_length < 0:
+            return None, (400, "Negative Content-Length header")
+        if content_length > MAX_BODY_BYTES:
+            return None, (413, f"Request body exceeds {MAX_BODY_BYTES} byte limit")
+        if content_length == 0:
+            return {}, None
 
-    def do_GET(self) -> None:
+        raw_bytes = self.rfile.read(content_length)
+        try:
+            decoded = raw_bytes.decode("utf-8")
+            parsed = json.loads(decoded)
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            return None, (400, "Malformed JSON request body")
+
+        if not isinstance(parsed, dict):
+            return None, (400, "JSON request body must be an object")
+        return parsed, None
+
+    def _resolve_static_file(self, url_path: str) -> Tuple[Optional[pathlib.Path], Optional[int], Optional[str]]:
+        """Safely resolve a static asset path under public_root; block traversal & directory listings."""
+        raw_decoded = urllib.parse.unquote(url_path)
+        if "\x00" in raw_decoded or "\\" in raw_decoded:
+            return None, 403, "Forbidden path"
+
+        # Explicitly reject any path segment equal to '..'
+        segments = [seg for seg in raw_decoded.split("/") if seg]
+        if any(seg == ".." for seg in segments):
+            return None, 403, "Forbidden path traversal"
+
+        candidate = self._public_root.joinpath(*segments)
+        try:
+            resolved = candidate.resolve(strict=False)
+        except Exception:
+            return None, 403, "Forbidden path"
+
+        if not resolved.is_relative_to(self._public_root):
+            return None, 403, "Forbidden path traversal"
+
+        if resolved.is_dir():
+            return None, 403, "Directory listing is disabled"
+
+        if not resolved.exists() or not resolved.is_file():
+            return None, 404, "Not found"
+
+        return resolved, None, None
+
+    def _handle_read_request(self, *, head_only: bool = False) -> None:
+        if not self._enforce_host(head_only=head_only):
+            return
+
         parsed_url = urllib.parse.urlparse(self.path)
         path = parsed_url.path
 
-        # Health check
         if path in ("/health", "/api/health"):
-            self._send_json(200, {
-                "status": "healthy",
-                "version": "1.0.0",
-                "service": "cwv-speed-engine-ui",
-                "uptime_seconds": round(time.time() - SERVER_START_TIME, 2),
-                "timestamp": time.time(),
-            })
+            self._send_json(
+                200,
+                {
+                    "status": "healthy",
+                    "version": VERSION,
+                    "service": "cwv-speed-engine-ui",
+                    "uptime_seconds": round(time.time() - SERVER_START_TIME, 2),
+                    "timestamp": time.time(),
+                },
+                head_only=head_only,
+            )
             return
 
-        # MCP Config endpoint
+        if path == "/api/platform":
+            self._send_json(200, get_platform_diagnostics(), head_only=head_only)
+            return
+
+        if path == "/api/tools":
+            srv = MCPServer()
+            tools_data = [t.to_mcp_dict() for t in srv.tools.values()]
+            self._send_json(
+                200,
+                {"version": VERSION, "tool_count": len(tools_data), "tools": tools_data},
+                head_only=head_only,
+            )
+            return
+
         if path == "/api/mcp/config":
             params = urllib.parse.parse_qs(parsed_url.query)
             client = params.get("client", ["claude"])[0]
-            self._send_json(200, get_mcp_config(client))
+            self._send_json(200, get_mcp_config(client), head_only=head_only)
             return
 
-        # Cache Header Exporter endpoint
         if path == "/api/cache/export":
             params = urllib.parse.parse_qs(parsed_url.query)
             platform = params.get("platform", ["netlify"])[0]
-            self._send_json(200, export_cache_headers(platform))
+            self._send_json(200, export_cache_headers(platform), head_only=head_only)
             return
 
-        # Performance Budget endpoint (GET)
         if path == "/api/budget":
             from .budget_simulator import audit_performance_budget
             params = urllib.parse.parse_qs(parsed_url.query)
             target_name = params.get("name", ["Web Studio Audit"])[0]
             sample_html = "<html><head><script src='/app.js'></script><link rel='stylesheet' href='/style.css'></head><body><img src='/hero.jpg'></body></html>"
             report = audit_performance_budget(sample_html, target_name=target_name)
-            self._send_json(200, report.to_dict())
+            self._send_json(200, report.to_dict(), head_only=head_only)
             return
 
-        # Serve UI index.html
         if path in ("/", "/index.html"):
-            index_path = pathlib.Path(self.directory) / "index.html"
-            if index_path.exists():
-                try:
-                    content = index_path.read_bytes()
-                    self.send_response(200)
-                    self._send_cors_headers()
-                    self.send_header("Content-Type", "text/html; charset=utf-8")
-                    self.send_header("Content-Length", str(len(content)))
-                    self.end_headers()
-                    self.wfile.write(content)
-                    return
-                except Exception as e:
-                    logger.warning(f"Error reading {index_path}: {e}")
-
-            # Fallback to embedded HTML
-            content = FALLBACK_INDEX_HTML.encode("utf-8")
-            self.send_response(200)
-            self._send_cors_headers()
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(content)))
-            self.end_headers()
-            self.wfile.write(content)
+            index_path = self._public_root / "index.html"
+            if index_path.is_file():
+                content = index_path.read_bytes()
+            else:
+                content = FALLBACK_INDEX_HTML.encode("utf-8")
+            self._send_bytes(200, content, "text/html; charset=utf-8", head_only=head_only)
             return
 
-        # Default static file handling
-        super().do_GET()
+        # Static asset serving with canonical traversal & directory-listing protection
+        resolved, err_status, err_msg = self._resolve_static_file(path)
+        if err_status is not None or resolved is None:
+            self._send_json(
+                err_status or 404,
+                {"error": err_msg or "Not found", "status": err_status or 404},
+                head_only=head_only,
+            )
+            return
+
+        ctype, _ = mimetypes.guess_type(str(resolved))
+        if not ctype:
+            ctype = "application/octet-stream"
+        if ctype.startswith(("text/", "application/javascript", "application/json", "application/xml")):
+            ctype = f"{ctype}; charset=utf-8"
+
+        self._send_bytes(200, resolved.read_bytes(), ctype, head_only=head_only)
+
+    def do_OPTIONS(self) -> None:
+        if not self._enforce_host():
+            return
+        if not self._enforce_origin_for_mutation():
+            return
+        self.send_response(204)
+        self._send_security_headers()
+        self._send_cors_headers(allow_if_valid=True)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def do_HEAD(self) -> None:
+        self._handle_read_request(head_only=True)
+
+    def do_GET(self) -> None:
+        self._handle_read_request(head_only=False)
 
     def do_POST(self) -> None:
+        if not self._enforce_host():
+            return
+        if not self._enforce_origin_for_mutation():
+            return
+
         parsed_url = urllib.parse.urlparse(self.path)
         path = parsed_url.path
-        body = self._read_json_body()
 
-        # 1. Auditor endpoint
+        body, err = self._read_json_body()
+        if err is not None or body is None:
+            status_code, msg = err or (400, "Invalid request body")
+            self._send_json(status_code, {"error": msg, "status": status_code})
+            return
+
+        # 1. Auditor endpoint (SSRF-hardened)
         if path == "/api/audit":
-            url = body.get("url", "").strip()
-            raw_html = body.get("html", "")
-            device = body.get("device", "mobile")
+            url = str(body.get("url") or "").strip()
+            raw_html = body.get("html") or ""
+            device = str(body.get("device") or "mobile")
 
             if url:
-                report = audit_url(url, device=device)
-            elif raw_html:
+                try:
+                    report = audit_url(url, device=device)
+                except SSRFBlockedError as exc:
+                    self._send_json(
+                        exc.status_code,
+                        {"error": str(exc), "code": exc.reason, "status": exc.status_code},
+                    )
+                    return
+                except Exception:
+                    self._send_json(
+                        502,
+                        {"error": "Unable to retrieve target URL within timeout.", "code": "upstream_fetch_failed", "status": 502},
+                    )
+                    return
+            elif isinstance(raw_html, str) and raw_html.strip():
                 report = audit_html_content(raw_html, device=device)
             else:
                 self._send_json(400, {"error": "Missing 'url' or 'html' in request body", "status": 400})
@@ -1511,88 +1342,86 @@ class SpeedStudioRequestHandler(http.server.SimpleHTTPRequestHandler):
             return
 
         # 2. HTML Transformer endpoint
-        if path == "/api/optimize" or path == "/api/transform":
+        if path in ("/api/optimize", "/api/transform"):
             raw_html = body.get("html", "")
-            if not raw_html:
+            if not isinstance(raw_html, str) or not raw_html.strip():
                 self._send_json(400, {"error": "Missing 'html' field in request body", "status": 400})
                 return
             options = body.get("options", {})
-            result = transform_html(raw_html, options=options)
+            result = transform_html(raw_html, options=options if isinstance(options, dict) else {})
             self._send_json(200, result)
             return
 
-        # 3. PWA Generation endpoint
-        if path == "/api/pwa/generate":
+        # 3. PWA Generation endpoint (+ README alias /api/pwa)
+        if path in ("/api/pwa/generate", "/api/pwa"):
             result = generate_pwa(body)
             self._send_json(200, result)
             return
 
-        # 4. OpenGraph Generation endpoint
-        if path == "/api/og/generate":
+        # 4. OpenGraph Generation endpoint (+ README alias /api/og)
+        if path in ("/api/og/generate", "/api/og"):
             result = generate_og(body)
             self._send_json(200, result)
             return
 
         # 5. Performance Diff endpoint
-        if path == "/api/diff" or path == "/api/compare":
+        if path in ("/api/diff", "/api/compare"):
             baseline = body.get("baseline")
             candidate = body.get("candidate")
-            device = body.get("device", "mobile")
+            device = str(body.get("device") or "mobile")
 
             if not baseline or not candidate:
                 self._send_json(400, {"error": "Missing 'baseline' or 'candidate' in request body", "status": 400})
                 return
 
-            # Support nested objects {url: ...} or {html: ...} or raw strings
-            if isinstance(baseline, dict):
-                baseline_str = baseline.get("html") or baseline.get("url", "")
-            else:
-                baseline_str = str(baseline)
-
-            if isinstance(candidate, dict):
-                candidate_str = candidate.get("html") or candidate.get("url", "")
-            else:
-                candidate_str = str(candidate)
+            baseline_str = baseline.get("html") or baseline.get("url", "") if isinstance(baseline, dict) else str(baseline)
+            candidate_str = candidate.get("html") or candidate.get("url", "") if isinstance(candidate, dict) else str(candidate)
 
             diff_result = compare_diff(baseline_str, candidate_str, device=device)
             self._send_json(200, diff_result)
             return
 
-        # 6. Cache Headers export endpoint
-        if path == "/api/cache/export":
-            platform = body.get("platform", "netlify")
-            result = export_cache_headers(platform, body.get("custom_rules"))
+        # 6. Cache Headers export endpoint (+ README alias /api/cache)
+        if path in ("/api/cache/export", "/api/cache"):
+            platform = body.get("platform") or body.get("framework") or "netlify"
+            result = export_cache_headers(str(platform), body.get("custom_rules"))
             self._send_json(200, result)
             return
 
         # 7. MCP config endpoint
         if path == "/api/mcp/config":
-            client = body.get("client", "claude")
-            result = get_mcp_config(client)
-            self._send_json(200, result)
+            client = str(body.get("client") or "claude")
+            self._send_json(200, get_mcp_config(client))
             return
 
-        # 8. Zip bundle export endpoint
+        # 8. Zip bundle export endpoint (strictly allowlisted bundle_type)
         if path == "/api/export-zip":
-            bundle_type = body.get("bundle_type", "pwa")
+            bundle_type = str(body.get("bundle_type") or "pwa").strip().lower()
+            if bundle_type not in ALLOWED_BUNDLE_TYPES:
+                self._send_json(
+                    400,
+                    {
+                        "error": f"Invalid bundle_type. Allowed values: {sorted(ALLOWED_BUNDLE_TYPES)}",
+                        "status": 400,
+                    },
+                )
+                return
             data = body.get("data", {})
-            zip_bytes = create_zip_bundle(bundle_type, data)
-
-            self.send_response(200)
-            self._send_cors_headers()
-            self.send_header("Content-Type", "application/zip")
-            self.send_header("Content-Disposition", f'attachment; filename="cwv-speed-{bundle_type}-bundle.zip"')
-            self.send_header("Content-Length", str(len(zip_bytes)))
-            self.end_headers()
-            self.wfile.write(zip_bytes)
+            zip_bytes = create_zip_bundle(bundle_type, data if isinstance(data, dict) else {})
+            self._send_bytes(
+                200,
+                zip_bytes,
+                "application/zip",
+                extra_headers={"Content-Disposition": f'attachment; filename="cwv-speed-{bundle_type}-bundle.zip"'},
+            )
             return
 
         # 9. Speculation Rules endpoint
         if path == "/api/speculation":
             from .speculation_engine import generate_speculation_plan
-            content = body.get("content") or body.get("html") or body.get("target") or ""
-            base_url = body.get("base_url", "https://example.com")
-            aggressiveness = body.get("aggressiveness", "balanced")
+            content = str(body.get("content") or body.get("html") or body.get("target") or "")
+            base_url = str(body.get("base_url") or "https://example.com")
+            aggressiveness = str(body.get("aggressiveness") or "balanced")
             plan = generate_speculation_plan(content, base_url=base_url, aggressiveness=aggressiveness)
             self._send_json(200, plan.to_dict())
             return
@@ -1600,18 +1429,17 @@ class SpeedStudioRequestHandler(http.server.SimpleHTTPRequestHandler):
         # 10. Performance Budget endpoint
         if path == "/api/budget":
             from .budget_simulator import audit_performance_budget
-            content = body.get("content") or body.get("html") or body.get("target") or ""
-            target_name = body.get("target_name", "Web Studio Audit")
+            content = str(body.get("content") or body.get("html") or body.get("target") or "")
+            target_name = str(body.get("target_name") or "Web Studio Audit")
             custom_budgets = body.get("custom_budgets")
             report = audit_performance_budget(
                 html_or_resources=content,
-                custom_budgets=custom_budgets,
+                custom_budgets=custom_budgets if isinstance(custom_budgets, dict) else None,
                 target_name=target_name,
             )
             self._send_json(200, report.to_dict())
             return
 
-        # Unknown POST endpoint
         self._send_json(404, {"error": f"Endpoint {path} not found", "status": 404})
 
 
@@ -1620,12 +1448,9 @@ class SpeedStudioRequestHandler(http.server.SimpleHTTPRequestHandler):
 # ==============================================================================
 
 def create_server(host: str = "127.0.0.1", port: int = 8128, directory: Optional[str] = None) -> http.server.ThreadingHTTPServer:
-    """
-    Creates and configures a ThreadingHTTPServer instance for CWV Speed Studio.
-    """
+    """Create and configure a ThreadingHTTPServer instance for CWV Speed Studio."""
     handler = lambda *args, **kwargs: SpeedStudioRequestHandler(*args, directory=directory, **kwargs)
-    server = http.server.ThreadingHTTPServer((host, port), handler)
-    return server
+    return http.server.ThreadingHTTPServer((host, port), handler)
 
 
 def start_ui_server(
@@ -1635,61 +1460,38 @@ def start_ui_server(
     blocking: bool = True,
     directory: Optional[str] = None,
 ) -> Union[http.server.ThreadingHTTPServer, Tuple[http.server.ThreadingHTTPServer, threading.Thread]]:
-    """
-    Starts the CWV Speed Studio web UI server.
-    If blocking=False, starts in a daemon thread and returns (server, thread).
-    """
+    """Start the CWV Speed Studio web UI server."""
     server = create_server(host, port, directory=directory)
     url = f"http://{host}:{port}/"
-    print(f"\n==================================================================")
-    print(f"⚡ CWV Speed Studio - Core Web Vitals Optimization Engine")
-    print(f"==================================================================")
-    print(f"🌐 Web UI:  {url}")
-    print(f"🔌 REST API: {url}api/health")
-    print(f"📁 Serving: {directory or 'public/'}")
-    print(f"==================================================================\n")
+    print(f"\nCWV Speed Engine v{VERSION} listening on {url} (REST API: {url}api/health)\n")
 
     if open_browser:
         try:
             threading.Timer(0.6, lambda: webbrowser.open(url)).start()
         except Exception as e:
-            logger.debug(f"Could not open browser automatically: {e}")
+            logger.debug("Could not open browser automatically: %s", e)
 
     if blocking:
         try:
             server.serve_forever()
         except KeyboardInterrupt:
-            print("\nShutting down CWV Speed Studio...")
             server.shutdown()
         return server
-    else:
-        thread = threading.Thread(target=server.serve_forever, daemon=True)
-        thread.start()
-        return server, thread
 
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    return server, thread
 
-# ==============================================================================
-# CLI Entry Point
-# ==============================================================================
 
 def main() -> None:
     """CLI launcher for CWV Speed Studio UI Server."""
-    parser = argparse.ArgumentParser(
-        description="CWV Speed Studio UI Server (cwv-speed-engine)"
-    )
+    parser = argparse.ArgumentParser(description=f"CWV Speed Studio UI Server v{VERSION} (cwv-speed-engine)")
     parser.add_argument("--host", default="127.0.0.1", help="Host interface (default: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8128, help="Port to bind (default: 8128)")
     parser.add_argument("--open", action="store_true", help="Automatically open browser")
     parser.add_argument("--dir", default=None, help="Custom directory to serve static assets from")
-
     args = parser.parse_args()
-    start_ui_server(
-        host=args.host,
-        port=args.port,
-        open_browser=args.open,
-        blocking=True,
-        directory=args.dir,
-    )
+    start_ui_server(host=args.host, port=args.port, open_browser=args.open, blocking=True, directory=args.dir)
 
 
 if __name__ == "__main__":

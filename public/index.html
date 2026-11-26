@@ -1,33 +1,32 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CWV Speed Studio — Core Web Vitals Optimization Engine & HTML Transformer</title>
-  <meta name="description" content="Production Core Web Vitals speed engine, HTML AST transformer, PWA generator, and AI Agent MCP Hub. Instant performance audits and asset optimization.">
+  <title>CWV Speed Studio v2.6.0 — Core Web Vitals Optimization Engine &amp; HTML Transformer</title>
+  <meta name="description" content="Core Web Vitals diagnostic engine, HTML AST speed transformer, W3C Speculation Rules, performance budget simulator, PWA generator, and 8-tool MCP server.">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <link rel="canonical" href="https://cwv-speed-studio.netlify.app/">
-  <!-- Favicon & Brand Icons -->
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/icon.png">
   <link rel="apple-touch-icon" href="/assets/icon.png">
 
   <!-- OpenGraph -->
-  <meta property="og:title" content="CWV Speed Studio — Core Web Vitals Optimization Engine">
-  <meta property="og:description" content="Optimize LCP, INP, and CLS scores automatically with the sovereign CWV Speed Studio.">
+  <meta property="og:title" content="CWV Speed Studio v2.6.0 — Core Web Vitals Optimization Engine">
+  <meta property="og:description" content="Audit LCP, CLS, INP, FCP, and TTFB, transform HTML ASTs, generate Speculation Rules &amp; PWA bundles, and export Lighthouse budgets.">
   <meta property="og:url" content="https://cwv-speed-studio.netlify.app/">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://cwv-speed-studio.netlify.app/assets/banner.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="CWV Speed Optimization Studio banner">
+  <meta property="og:image:alt" content="CWV Speed Engine v2.6.0 tachometer gauge and feature overview banner">
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:site" content="@1nc0gn30">
   <meta name="twitter:creator" content="@1nc0gn30">
-  <meta name="twitter:title" content="CWV Speed Studio — Core Web Vitals Optimization Engine">
-  <meta name="twitter:description" content="Instant Core Web Vitals speed engine, HTML AST transformer, and performance diagnostics.">
+  <meta name="twitter:title" content="CWV Speed Studio v2.6.0 — Core Web Vitals Optimization Engine">
+  <meta name="twitter:description" content="Core Web Vitals diagnostic engine, HTML AST speed transformer, Speculation Rules, and 8-tool MCP server.">
   <meta name="twitter:image" content="https://cwv-speed-studio.netlify.app/assets/banner.png">
 
   <!-- Schema.org JSON-LD -->
@@ -38,14 +37,15 @@
       {
         "@type": ["WebApplication", "SoftwareApplication"],
         "@id": "https://cwv-speed-studio.netlify.app/#app",
-        "name": "CWV Speed Studio",
+        "name": "CWV Speed Engine",
+        "softwareVersion": "2.6.0",
         "url": "https://cwv-speed-studio.netlify.app/",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "All",
-        "description": "Core Web Vitals automated optimization engine, HTML transformer, and critical asset optimizer.",
+        "description": "Core Web Vitals diagnostic engine, HTML AST speed transformer, W3C Speculation Rules generator, performance budget simulator, and 8-tool JSON-RPC 2.0 MCP server.",
         "creator": {
-          "@type": "Person",
-          "name": "1nc0gn30",
+          "@type": "Organization",
+          "name": "Neal Frazier Tech",
           "url": "https://nullai.tech"
         },
         "offers": {
@@ -60,10 +60,18 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "How does CWV Speed Studio improve website load speed?",
+            "name": "How does CWV Speed Engine v2.6.0 audit and optimize Core Web Vitals?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "It analyzes HTML AST to defer non-critical scripts, pre-warm CDN resources, eliminate render-blocking CSS, and compute optimal fetchpriority hints."
+              "text": "CWV Speed Engine analyzes HTML markup and validated public HTTP(S) URLs for LCP, CLS, INP, FCP, and TTFB bottlenecks across mobile and desktop profiles, transforms <head> render-blocking scripts, injects explicit image dimensions and fetchpriority hints, generates W3C Speculation Rules, and exports Lighthouse budget.json and immutable edge caching headers."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does CWV Speed Engine run locally with SSRF protection and MCP support?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. The Python 3.8+ standard-library server on 127.0.0.1:8128 enforces strict SSRF IP/scheme/redirect guardrails, loopback Host/Origin checks, and exposes 8 JSON-RPC 2.0 stdio MCP tools (cwv_audit_site through cwv_audit_performance_budget)."
             }
           },
           {
@@ -71,7 +79,7 @@
             "name": "Is CWV Speed Engine free and open access, and how can I support it?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "CWV Speed Engine is 100% free and open-access software with zero paywalls, login gates, or license locks—unlocking unlimited audits and transforms directly in the browser. Optional community support is available via Buy Us a Coffee on Stripe (https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X) or Solana Tip (GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK)."
+              "text": "CWV Speed Engine is 100% free and open-access software with zero paywalls, login gates, or license locks. Optional community support is available via Buy Us a Coffee on Stripe (https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X) or Solana Tip (GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK)."
             }
           }
         ]
@@ -80,1448 +88,630 @@
   }
   </script>
 
-  <!-- Solana Tip Web3 Solana CDN dynamically requested on interaction -->
-  <meta name="theme-color" content="#1a73e8">
-  <style>
-    /* Material 3 Influenced Theme Variables */
-    :root {
-      --g-blue: #1a73e8;
-      --g-blue-hover: #1557b0;
-      --g-blue-light: #e8f0fe;
-      --g-green: #1e8e3e;
-      --g-green-light: #e6f4ea;
-      --g-yellow: #f9ab00;
-      --g-yellow-dark: #b06000;
-      --g-yellow-light: #fef7e0;
-      --g-red: #d93025;
-      --g-red-light: #fce8e6;
-      --g-purple: #9334e6;
-      --g-purple-light: #f3e8fd;
-      --g-bg: #f8f9fa;
-      --g-surface: #ffffff;
-      --g-surface-variant: #f1f3f4;
-      --g-outline: #dadce0;
-      --g-outline-variant: #e8eaed;
-      --g-text-primary: #202124;
-      --g-text-secondary: #5f6368;
-      --g-text-tertiary: #80868b;
-      --g-shadow-sm: 0 1px 2px 0 rgba(60,64,67,0.3), 0 1px 3px 1px rgba(60,64,67,0.15);
-      --g-shadow-md: 0 1px 3px 0 rgba(60,64,67,0.3), 0 4px 8px 3px rgba(60,64,67,0.15);
-      --g-shadow-lg: 0 8px 24px rgba(60,64,67,0.18);
-      --g-radius-sm: 8px;
-      --g-radius-md: 12px;
-      --g-radius-lg: 20px;
-      --g-radius-full: 9999px;
-      --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Google Sans", Inter, Helvetica, Arial, sans-serif;
-      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    html, body {
-      font-family: var(--font-family);
-      background: var(--g-bg);
-      color: var(--g-text-primary);
-      line-height: 1.5;
-      font-size: 14px;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      overflow-x: hidden;
-      max-width: 100vw;
-      width: 100%;
-    }
-
-    /* Top Navigation Header */
-    header.google-header {
-      background: var(--g-surface);
-      border-bottom: 1px solid var(--g-outline);
-      padding: 12px 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      box-shadow: 0 1px 2px 0 rgba(60,64,67,0.06);
-    }
-
-    .brand-container {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      text-decoration: none;
-      color: inherit;
-    }
-
-    .google-dots {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-    }
-    .dot-blue { background: #4285F4; }
-    .dot-red { background: #EA4335; }
-    .dot-yellow { background: #FBBC05; }
-    .dot-green { background: #34A853; }
-
-    .brand-title {
-      font-size: 18px;
-      font-weight: 600;
-      letter-spacing: -0.2px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .crayfish-primeval-waters {
-      transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), filter 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-      cursor: pointer;
-      will-change: transform, filter;
-    }
-    .crayfish-primeval-waters:hover {
-      transform: translateY(-1px) scale(1.08);
-      filter: drop-shadow(0 0 10px rgba(224, 64, 251, 0.95)) !important;
-    }
-    .crayfish-primeval-waters:hover .primeval-ripple {
-      animation: waterRipple 1.6s ease-in-out infinite alternate;
-    }
-    @keyframes waterRipple {
-      0% { transform: translateY(0) scaleX(1); opacity: 0.85; }
-      100% { transform: translateY(-0.8px) scaleX(1.06); opacity: 1; stroke: #e040fb; }
-    }
-
-    .joyful-horse-radiance {
-      transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), filter 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-      cursor: pointer;
-      will-change: transform, filter;
-    }
-    .joyful-horse-radiance:hover {
-      transform: translateY(-1px) scale(1.08);
-      filter: drop-shadow(0 0 12px rgba(255, 122, 0, 0.95)) !important;
-    }
-    .joyful-horse-radiance:hover .sun-banner-wave {
-      animation: bannerWave 1.4s ease-in-out infinite alternate;
-      transform-origin: 19px 7px;
-    }
-    @keyframes bannerWave {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(7deg) scale(1.05); }
-    }
-
-    .elements-cross-banner {
-      box-shadow: 0 0 12px rgba(255, 42, 42, 0.7), inset 0 0 8px rgba(234, 67, 53, 0.3) !important;
-      border: 1px solid #ff2a2a !important;
-      animation: crossBannerRedGlow 2.5s ease-in-out infinite alternate;
-      will-change: box-shadow, transform;
-      transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease;
-      cursor: default;
-    }
-    .elements-cross-banner:hover {
-      box-shadow: 0 0 20px rgba(255, 42, 42, 0.95), inset 0 0 12px rgba(255, 42, 42, 0.5) !important;
-      transform: translateY(-1px) scale(1.02);
-    }
-    .aries-rams-scarlet {
-      animation: scarletRamPulse 2.5s ease-in-out infinite alternate;
-      will-change: text-shadow;
-    }
-    @keyframes scarletRamPulse {
-      0% { text-shadow: 0 0 4px rgba(255, 42, 42, 0.6); }
-      100% { text-shadow: 0 0 10px rgba(255, 42, 42, 1), 0 0 14px rgba(234, 67, 53, 0.8); }
-    }
-    @keyframes crossBannerRedGlow {
-      0% {
-        box-shadow: 0 0 10px rgba(255, 42, 42, 0.55), inset 0 0 6px rgba(234, 67, 53, 0.25);
-        border-color: #ea4335;
-      }
-      100% {
-        box-shadow: 0 0 18px rgba(255, 42, 42, 0.9), inset 0 0 10px rgba(255, 42, 42, 0.45);
-        border-color: #ff3838;
-      }
-    }
-
-    .brand-badge {
-      background: var(--g-blue-light);
-      color: var(--g-blue);
-      font-size: 11px;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: var(--g-radius-full);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .server-status-chip {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 12px;
-      border-radius: var(--g-radius-full);
-      background: var(--g-green-light);
-      color: var(--g-green);
-      font-size: 12px;
-      font-weight: 500;
-      border: 1px solid rgba(30, 142, 62, 0.2);
-    }
-    .status-pulse {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--g-green);
-      box-shadow: 0 0 0 2px rgba(30, 142, 62, 0.3);
-      animation: pulse 2s infinite;
-    }
-    @keyframes pulse {
-      0% { transform: scale(0.95); opacity: 0.8; }
-      50% { transform: scale(1.15); opacity: 1; }
-      100% { transform: scale(0.95); opacity: 0.8; }
-    }
-
-    /* Hero Score Summary Banner */
-    .hero-summary {
-      background: var(--g-surface);
-      border-bottom: 1px solid var(--g-outline);
-      padding: 24px 32px;
-      display: grid;
-      grid-template-columns: 260px 1fr;
-      gap: 32px;
-      align-items: center;
-    }
-
-    .gauge-wrapper {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      background: var(--g-bg);
-      border-radius: var(--g-radius-lg);
-      padding: 16px;
-      border: 1px solid var(--g-outline-variant);
-    }
-
-    .gauge-svg-container {
-      position: relative;
-      width: 140px;
-      height: 140px;
-    }
-    .gauge-svg {
-      transform: rotate(-90deg);
-      width: 140px;
-      height: 140px;
-    }
-    .gauge-bg-circle {
-      fill: none;
-      stroke: var(--g-outline-variant);
-      stroke-width: 12;
-    }
-    .gauge-value-circle {
-      fill: none;
-      stroke: var(--g-green);
-      stroke-width: 12;
-      stroke-linecap: round;
-      stroke-dasharray: 377;
-      stroke-dashoffset: 0;
-      transition: stroke-dashoffset 0.8s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.4s ease;
-    }
-    .gauge-text {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      text-align: center;
-    }
-    .gauge-number {
-      font-size: 38px;
-      font-weight: 700;
-      line-height: 1;
-      color: var(--g-text-primary);
-    }
-    .gauge-label {
-      font-size: 11px;
-      font-weight: 500;
-      color: var(--g-text-secondary);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      margin-top: 4px;
-    }
-
-    .gauge-badge {
-      margin-top: 12px;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 14px;
-      border-radius: var(--g-radius-full);
-      font-weight: 600;
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      background: var(--g-green-light);
-      color: var(--g-green);
-    }
-
-    .metrics-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 16px;
-    }
-
-    .metric-card {
-      background: var(--g-surface);
-      border: 1px solid var(--g-outline-variant);
-      border-radius: var(--g-radius-md);
-      padding: 14px 16px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
-    }
-    .metric-card:hover {
-      transform: translateY(-2px);
-      box-shadow: var(--g-shadow-sm);
-      border-color: var(--g-outline);
-    }
-    .metric-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-    }
-    .metric-title {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--g-text-secondary);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-    .metric-rating-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--g-green);
-    }
-    .metric-value-row {
-      display: flex;
-      align-items: baseline;
-      gap: 4px;
-      margin-bottom: 4px;
-    }
-    .metric-value {
-      font-size: 22px;
-      font-weight: 700;
-      color: var(--g-text-primary);
-    }
-    .metric-unit {
-      font-size: 12px;
-      color: var(--g-text-secondary);
-      font-weight: 500;
-    }
-    .metric-target {
-      font-size: 11px;
-      color: var(--g-text-tertiary);
-    }
-
-    /* Main Navigation Tabs */
-    .tab-bar-container {
-      background: var(--g-surface);
-      border-bottom: 1px solid var(--g-outline);
-      padding: 0 32px;
-      overflow-x: auto;
-      white-space: nowrap;
-    }
-    .tab-bar {
-      display: flex;
-      gap: 8px;
-      list-style: none;
-    }
-    .tab-item {
-      padding: 14px 16px;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--g-text-secondary);
-      cursor: pointer;
-      border-bottom: 3px solid transparent;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      transition: color 0.2s, border-color 0.2s;
-      user-select: none;
-    }
-    .tab-item:hover {
-      color: var(--g-blue);
-      background: var(--g-bg);
-    }
-    .tab-item.active {
-      color: var(--g-blue);
-      border-bottom-color: var(--g-blue);
-      font-weight: 600;
-    }
-
-    /* Tab Content Panels */
-    main.studio-content {
-      flex: 1;
-      padding: 32px;
-      max-width: 1400px;
-      margin: 0 auto;
-      width: 100%;
-    }
-
-    .tab-panel {
-      display: none;
-      animation: fadeIn 0.25s ease-in-out;
-    }
-    .tab-panel.active {
-      display: block;
-    }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    /* Common Card & Grid Layouts */
-    .section-grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 24px;
-    }
-    @media (max-width: 960px) {
-      .hero-summary { grid-template-columns: 1fr; }
-      .section-grid-2 { grid-template-columns: 1fr; }
-      main.studio-content { padding: 16px; }
-      header.google-header {
-        flex-wrap: wrap;
-        gap: 12px;
-        padding: 12px 16px;
-      }
-      .brand-container {
-        flex-wrap: wrap;
-        gap: 8px;
-      }
-      .brand-title {
-        flex-wrap: wrap;
-        font-size: 16px;
-      }
-      .header-actions {
-        flex-wrap: wrap;
-        width: 100%;
-        justify-content: flex-start;
-      }
-      .sales-funnel-banner {
-        padding: 12px 16px;
-      }
-    }
-
-    .studio-card {
-      background: var(--g-surface);
-      border: 1px solid var(--g-outline);
-      border-radius: var(--g-radius-md);
-      padding: 24px;
-      box-shadow: 0 1px 2px rgba(60,64,67,0.05);
-      margin-bottom: 24px;
-    }
-
-    .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 18px;
-    }
-    .card-title {
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--g-text-primary);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .card-subtitle {
-      font-size: 13px;
-      color: var(--g-text-secondary);
-      margin-top: 2px;
-    }
-
-    /* Form Controls */
-    .form-group {
-      margin-bottom: 16px;
-    }
-    label.form-label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--g-text-secondary);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      margin-bottom: 6px;
-    }
-    input[type="text"], input[type="url"], input[type="color"], select, textarea {
-      width: 100%;
-      padding: 10px 14px;
-      font-family: inherit;
-      font-size: 14px;
-      color: var(--g-text-primary);
-      background: var(--g-surface);
-      border: 1px solid var(--g-outline);
-      border-radius: var(--g-radius-sm);
-      outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s;
-    }
-    input[type="text"]:focus, input[type="url"]:focus, select:focus, textarea:focus {
-      border-color: var(--g-blue);
-      box-shadow: 0 0 0 2px rgba(26,115,232,0.2);
-    }
-    textarea.code-editor {
-      font-family: var(--font-mono);
-      font-size: 13px;
-      min-height: 220px;
-      line-height: 1.45;
-      resize: vertical;
-      background: #fafafa;
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 10px 20px;
-      font-size: 14px;
-      font-weight: 500;
-      border-radius: var(--g-radius-full);
-      border: none;
-      cursor: pointer;
-      transition: background 0.2s, box-shadow 0.2s, transform 0.1s;
-      user-select: none;
-      text-decoration: none;
-    }
-    .btn:active {
-      transform: scale(0.98);
-    }
-    .btn-primary {
-      background: var(--g-blue);
-      color: #ffffff;
-    }
-    .btn-primary:hover {
-      background: var(--g-blue-hover);
-      box-shadow: var(--g-shadow-sm);
-    }
-    .btn-secondary {
-      background: var(--g-surface-variant);
-      color: var(--g-text-primary);
-      border: 1px solid var(--g-outline);
-    }
-    .btn-secondary:hover {
-      background: var(--g-outline-variant);
-    }
-    .btn-success {
-      background: var(--g-green);
-      color: #ffffff;
-    }
-    .btn-success:hover {
-      background: #137333;
-    }
-    .btn-sm {
-      padding: 6px 14px;
-      font-size: 12px;
-    }
-
-    .btn-group {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    /* Toggle Switches */
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--g-outline-variant);
-    }
-    .toggle-row:last-child {
-      border-bottom: none;
-    }
-    .toggle-info h4 {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--g-text-primary);
-    }
-    .toggle-info p {
-      font-size: 12px;
-      color: var(--g-text-secondary);
-    }
-    .switch {
-      position: relative;
-      display: inline-block;
-      width: 44px;
-      height: 24px;
-    }
-    .switch input { opacity: 0; width: 0; height: 0; }
-    .slider {
-      position: absolute;
-      cursor: pointer;
-      top: 0; left: 0; right: 0; bottom: 0;
-      background-color: #bdc1c6;
-      transition: .3s;
-      border-radius: 24px;
-    }
-    .slider:before {
-      position: absolute;
-      content: "";
-      height: 18px;
-      width: 18px;
-      left: 3px;
-      bottom: 3px;
-      background-color: white;
-      transition: .3s;
-      border-radius: 50%;
-    }
-    input:checked + .slider {
-      background-color: var(--g-blue);
-    }
-    input:checked + .slider:before {
-      transform: translateX(20px);
-    }
-
-    /* Diagnostic Issues List */
-    .diagnostic-item {
-      display: flex;
-      gap: 14px;
-      padding: 14px;
-      border-radius: var(--g-radius-md);
-      border: 1px solid var(--g-outline-variant);
-      margin-bottom: 10px;
-      background: var(--g-surface);
-      align-items: flex-start;
-    }
-    .diag-badge {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: var(--g-radius-full);
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-    .badge-critical { background: var(--g-red-light); color: var(--g-red); }
-    .badge-warning { background: var(--g-yellow-light); color: var(--g-yellow-dark); }
-    .badge-info { background: var(--g-blue-light); color: var(--g-blue); }
-    .badge-pass { background: var(--g-green-light); color: var(--g-green); }
-
-    .diag-body { flex: 1; }
-    .diag-title { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
-    .diag-desc { font-size: 12px; color: var(--g-text-secondary); margin-bottom: 6px; }
-    .diag-rec { font-size: 12px; background: var(--g-surface-variant); padding: 6px 10px; border-radius: var(--g-radius-sm); font-family: var(--font-mono); color: var(--g-text-primary); }
-
-    /* Code Block Display */
-    .code-block-container {
-      position: relative;
-      background: #1e1e1e;
-      border-radius: var(--g-radius-md);
-      overflow: hidden;
-      margin-top: 12px;
-    }
-    .code-block-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 8px 16px;
-      background: #2d2d2d;
-      color: #cccccc;
-      font-size: 12px;
-      font-family: var(--font-mono);
-    }
-    pre.code-content {
-      padding: 16px;
-      color: #d4d4d4;
-      font-family: var(--font-mono);
-      font-size: 13px;
-      line-height: 1.5;
-      overflow-x: auto;
-      max-height: 380px;
-    }
-
-    /* Social Preview Cards */
-    .serp-card {
-      background: #ffffff;
-      border: 1px solid var(--g-outline);
-      border-radius: var(--g-radius-md);
-      padding: 16px;
-      max-width: 600px;
-    }
-    .serp-cite {
-      font-size: 12px;
-      color: #202124;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 4px;
-    }
-    .serp-title {
-      color: #1a0dab;
-      font-size: 18px;
-      line-height: 1.3;
-      cursor: pointer;
-      text-decoration: none;
-      display: block;
-      margin-bottom: 4px;
-    }
-    .serp-desc {
-      color: #4d5156;
-      font-size: 13px;
-      line-height: 1.4;
-    }
-
-    .twitter-card-preview {
-      background: #ffffff;
-      border: 1px solid var(--g-outline);
-      border-radius: 16px;
-      overflow: hidden;
-      max-width: 500px;
-    }
-    .twitter-img-box {
-      width: 100%;
-      height: 220px;
-      background: #e1e8ed;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background-size: cover;
-      background-position: center;
-      color: var(--g-text-secondary);
-      font-weight: 500;
-    }
-    .twitter-card-body {
-      padding: 12px 16px;
-    }
-    .twitter-domain {
-      font-size: 12px;
-      color: var(--g-text-tertiary);
-      text-transform: lowercase;
-    }
-    .twitter-card-title {
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--g-text-primary);
-      margin: 2px 0;
-    }
-    .twitter-card-desc {
-      font-size: 12px;
-      color: var(--g-text-secondary);
-      line-height: 1.3;
-    }
-
-    /* Toast Notification */
-    #toast {
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      background: #202124;
-      color: #ffffff;
-      padding: 12px 20px;
-      border-radius: var(--g-radius-md);
-      box-shadow: var(--g-shadow-lg);
-      font-size: 13px;
-      font-weight: 500;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      z-index: 1000;
-      opacity: 0;
-      transform: translateY(20px);
-      transition: opacity 0.3s, transform 0.3s;
-      pointer-events: none;
-    }
-    #toast.show {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    @media (max-width: 768px) {
-      header.google-header { padding: 10px 16px; flex-wrap: nowrap; }
-      .google-dots, .brand-badge, .server-status-chip, #licenseBadge { display: none !important; }
-      .header-actions > button { display: none !important; }
-      .brand-title { font-size: 16px; white-space: nowrap; }
-      .sales-funnel-banner { padding: 12px 16px !important; }
-    }
-  </style>
+  <meta name="theme-color" content="#FAF8F3">
+  <script>
+    (function () {
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var q = params.get('theme');
+        var stored = localStorage.getItem('cwv-speed-theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var mode = (q === 'dark' || q === 'light') ? q : ((stored === 'dark' || stored === 'light') ? stored : (prefersDark ? 'dark' : 'light'));
+        document.documentElement.setAttribute('data-theme', mode);
+      } catch (_) {}
+    })();
+  </script>
   <link rel="stylesheet" href="/wave.css">
-  <link rel="stylesheet" href="/wave-states.css">
 </head>
 <body>
 
-<div id="zoth-coffee-support-bar" style="background: linear-gradient(90deg, rgba(4,120,87,0.10), rgba(212,175,55,0.14)); border-bottom: 1px solid rgba(212,175,55,0.35); padding: 8px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; z-index: 9999;">
-  <span style="color: #047857; font-weight: 800;">✦ 100% FREE &amp; OPEN ACCESS · ZERO PAYWALLS</span>
-  <a href="https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X" target="_blank" rel="noopener noreferrer" style="background: #D4AF37; color: #08080B; padding: 4px 12px; border-radius: 6px; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">☕ Buy Us a Coffee (Stripe)</a>
-  <a href="solana:GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK" onclick="if(navigator.clipboard){navigator.clipboard.writeText('GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK');this.textContent='✓ Copied GG2eQb...dXoK!';}" style="background: #047857; color: #FFFFFF; border: 1px solid #065F46; padding: 4px 12px; border-radius: 6px; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">◎ Solana Tip (GG2e...dXoK)</a>
-</div>
+  <!-- Single Clean Open-Access Support Bar -->
+  <div id="zoth-coffee-support-bar">
+    <span class="support-pill-label">✦ 100% FREE &amp; OPEN ACCESS · ZERO PAYWALLS</span>
+    <a class="support-link-coffee" href="https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X" target="_blank" rel="noopener noreferrer">☕ Buy Us a Coffee (Stripe)</a>
+    <a class="support-link-solana" id="solanaTipLink" href="solana:GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK">◎ Solana Tip (GG2e...dXoK)</a>
+  </div>
 
-<!-- Top Google Header -->
-  <header class="google-header">
+  <!-- Top Header -->
+  <header class="studio-header">
     <a href="/" class="brand-container">
-      <div class="google-dots">
-        <div class="dot dot-blue"></div>
-        <div class="dot dot-red"></div>
-        <div class="dot dot-yellow"></div>
-        <div class="dot dot-green"></div>
-      </div>
-      <div class="brand-title">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-right: 4px;" aria-label="Core Web Vitals Speedometer">
-          <title>Core Web Vitals Speedometer</title>
-          <path d="M12 2a10 10 0 1 0 10 10H12V2z" fill="rgba(26,115,232,0.14)"/>
-          <path d="M12 12 19 5"/>
-          <circle cx="12" cy="12" r="2" fill="#1a73e8"/>
-        </svg>
-        CWV Speed Studio
-        <span class="brand-badge">Core Web Vitals</span>
-      </div>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <title>CWV Speed Engine Speedometer</title>
+        <path d="M12 2a10 10 0 1 0 10 10H12V2z" fill="currentColor" fill-opacity="0.14"/>
+        <path d="M12 12 19 5"/>
+        <circle cx="12" cy="12" r="2" fill="currentColor"/>
+      </svg>
+      <span class="brand-title">
+        CWV Speed Engine
+        <span class="brand-badge">v2.6.0</span>
+      </span>
     </a>
     <div class="header-actions">
-      <span class="badge" id="licenseBadge" style="display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 700; background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.4); color: #10B981;">✦ 100% UNLOCKED</span>
-      <div class="server-status-chip">
-        <div class="status-pulse"></div>
-        <span>Engine Active</span>
-      </div>
-      <button class="btn btn-primary btn-sm" onclick="triggerQuickAudit()">⚡ Audit Demo</button>
+      <span class="status-chip" id="engineStatusChip">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="engineStatusText">Engine Active</span>
+      </span>
+      <button type="button" class="btn btn-secondary" id="themeToggleBtn" aria-label="Toggle Light and Dark Theme">☀ Light</button>
+      <button type="button" class="btn btn-primary" id="quickAuditBtn">⚡ Run Audit</button>
     </div>
   </header>
 
   <!-- Hero Score & Metrics Summary -->
-  <section class="hero-summary">
+  <section class="hero-summary" aria-label="Core Web Vitals Summary">
     <div class="gauge-wrapper">
       <div class="gauge-svg-container">
-        <svg class="gauge-svg" viewBox="0 0 140 140">
+        <svg class="gauge-svg" viewBox="0 0 140 140" role="img" aria-label="Core Web Vitals composite score gauge">
+          <title>CWV Speed Score Gauge</title>
           <circle class="gauge-bg-circle" cx="70" cy="70" r="60"></circle>
           <circle class="gauge-value-circle" id="gaugeCircle" cx="70" cy="70" r="60"></circle>
         </svg>
         <div class="gauge-text">
-          <div class="gauge-number" id="scoreValue">98</div>
+          <div class="gauge-number" id="scoreValue">--</div>
           <div class="gauge-label">Speed Score</div>
         </div>
       </div>
-      <div class="gauge-badge" id="scoreRatingBadge">✓ Good Rating</div>
+      <div class="gauge-badge" id="scoreRatingBadge">Ready</div>
     </div>
 
     <div class="metrics-grid">
       <div class="metric-card" id="cardLCP">
         <div class="metric-header">
           <span class="metric-title">LCP</span>
-          <div class="metric-rating-dot" id="dotLCP"></div>
+          <span class="metric-rating-dot" id="dotLCP" data-rating="GOOD" aria-label="LCP rating indicator"></span>
         </div>
         <div class="metric-value-row">
-          <span class="metric-value" id="valLCP">1.2</span>
+          <span class="metric-value" id="valLCP">--</span>
           <span class="metric-unit">s</span>
         </div>
-        <span class="metric-target">Target &lt; 2.5s</span>
+        <span class="metric-target">Target &le; 2.5s</span>
       </div>
 
       <div class="metric-card" id="cardCLS">
         <div class="metric-header">
           <span class="metric-title">CLS</span>
-          <div class="metric-rating-dot" id="dotCLS"></div>
+          <span class="metric-rating-dot" id="dotCLS" data-rating="GOOD" aria-label="CLS rating indicator"></span>
         </div>
         <div class="metric-value-row">
-          <span class="metric-value" id="valCLS">0.012</span>
+          <span class="metric-value" id="valCLS">--</span>
           <span class="metric-unit"></span>
         </div>
-        <span class="metric-target">Target &lt; 0.10</span>
+        <span class="metric-target">Target &le; 0.10</span>
       </div>
 
       <div class="metric-card" id="cardINP">
         <div class="metric-header">
           <span class="metric-title">INP</span>
-          <div class="metric-rating-dot" id="dotINP"></div>
+          <span class="metric-rating-dot" id="dotINP" data-rating="GOOD" aria-label="INP rating indicator"></span>
         </div>
         <div class="metric-value-row">
-          <span class="metric-value" id="valINP">65</span>
+          <span class="metric-value" id="valINP">--</span>
           <span class="metric-unit">ms</span>
         </div>
-        <span class="metric-target">Target &lt; 200ms</span>
+        <span class="metric-target">Target &le; 200ms</span>
       </div>
 
       <div class="metric-card" id="cardFCP">
         <div class="metric-header">
           <span class="metric-title">FCP</span>
-          <div class="metric-rating-dot" id="dotFCP"></div>
+          <span class="metric-rating-dot" id="dotFCP" data-rating="GOOD" aria-label="FCP rating indicator"></span>
         </div>
         <div class="metric-value-row">
-          <span class="metric-value" id="valFCP">0.8</span>
+          <span class="metric-value" id="valFCP">--</span>
           <span class="metric-unit">s</span>
         </div>
-        <span class="metric-target">Target &lt; 1.8s</span>
+        <span class="metric-target">Target &le; 1.8s</span>
       </div>
 
       <div class="metric-card" id="cardTTFB">
         <div class="metric-header">
           <span class="metric-title">TTFB</span>
-          <div class="metric-rating-dot" id="dotTTFB"></div>
+          <span class="metric-rating-dot" id="dotTTFB" data-rating="GOOD" aria-label="TTFB rating indicator"></span>
         </div>
         <div class="metric-value-row">
-          <span class="metric-value" id="valTTFB">180</span>
+          <span class="metric-value" id="valTTFB">--</span>
           <span class="metric-unit">ms</span>
         </div>
-        <span class="metric-target">Target &lt; 800ms</span>
+        <span class="metric-target">Target &le; 800ms</span>
       </div>
     </div>
   </section>
 
-  <!-- Interactive Studio Navigation Tab Bar -->
-  <nav class="tab-bar-container">
-    <ul class="tab-bar">
-      <li class="tab-item active" data-tab="auditor" onclick="switchTab('auditor')">⚡ Core Web Vitals Auditor</li>
-      <li class="tab-item" data-tab="transformer" onclick="switchTab('transformer')">⚙ HTML Speed Transformer</li>
-      <li class="tab-item" data-tab="pwa" onclick="switchTab('pwa')">▣ PWA & Service Worker Studio</li>
-      <li class="tab-item" data-tab="og" onclick="switchTab('og')">▣ OpenGraph & Social Previewer</li>
-      <li class="tab-item" data-tab="diff" onclick="switchTab('diff')">⚖️ Performance Diff Comparator</li>
-      <li class="tab-item" data-tab="cache" onclick="switchTab('cache')">★ Cache-Control & Headers Exporter</li>
-      <li class="tab-item" data-tab="mcp" onclick="switchTab('mcp')">◈ AI Agent & MCP Hub</li>
-      <li class="tab-item" data-tab="guide" onclick="switchTab('guide')">▣ CWV Best Practices & CLI Guide</li>
-    </ul>
+  <!-- Wrapping Accessible Navigation Tab Bar -->
+  <nav class="tab-bar-container" aria-label="Workstation Panels">
+    <div class="tab-bar" role="tablist">
+      <button type="button" role="tab" aria-selected="true" class="tab-btn active" data-tab="auditor">⚡ CWV Auditor</button>
+      <button type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="transformer">⚙ HTML Transformer</button>
+      <button type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="diff">⚖ Performance Diff</button>
+      <button type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="speculation">⇢ Speculation Rules</button>
+      <button type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="budget">▤ Budget &amp; LoAF</button>
+      <button type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="pwa">▣ PWA Studio</button>
+      <button type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="og">▣ OpenGraph</button>
+      <button type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="cache">★ Cache Headers</button>
+      <button type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="mcp">◈ MCP Hub (8 Tools)</button>
+      <button type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="guide">▣ CLI &amp; Thresholds</button>
+    </div>
   </nav>
 
-  <!-- Main Studio Workspace Panels -->
+  <!-- Main Workspace Panels -->
   <main class="studio-content">
 
-    <!-- 1. TAB: Auditor -->
-    <section class="tab-panel active" id="panel-auditor">
+    <!-- 1. Auditor -->
+    <section class="tab-panel active" id="panel-auditor" aria-label="Core Web Vitals Auditor">
       <div class="studio-card">
         <div class="card-header">
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <svg class="skeleton-armor-icon" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0 0 8px rgba(13,148,136,0.65)) drop-shadow(0 0 2px #2dd4bf); flex-shrink: 0; background: radial-gradient(circle, rgba(13,148,136,0.2) 0%, rgba(15,23,42,0) 70%); border-radius: 50%; padding: 2px;" aria-label="Skeleton in Dark Armor of Essential Structure in blue-green">
-              <title>Skeleton in Dark Armor of Essential Structure in Blue-Green</title>
-              <!-- Dark Armor Cuirass / Gorget (Essential Structure) -->
-              <path d="M12 2L4 6v6c0 5.5 3.5 10 8 11 4.5-1 8-5.5 8-11V6l-8-4z" stroke="#0f766e" stroke-width="1.8" fill="rgba(15,23,42,0.6)"/>
-              <!-- Inner Skeleton Ribcage & Spine Core in Teal / Blue-Green -->
-              <path d="M12 7v10" stroke="#14b8a6" stroke-width="2"/>
-              <path d="M9 10h6" stroke="#2dd4bf" stroke-width="1.8"/>
-              <path d="M8.5 13h7" stroke="#2dd4bf" stroke-width="1.8"/>
-              <path d="M9.5 16h5" stroke="#14b8a6" stroke-width="1.8"/>
-            </svg>
-            <div>
-              <h2 class="card-title">⚡ Core Web Vitals Auditor</h2>
-              <p class="card-subtitle">Inspect render-blocking resources, layout shift culprits, and main-thread latency with 100% client-side AST analysis.</p>
-            </div>
+          <div>
+            <h1 class="card-title">Core Web Vitals Auditor</h1>
+            <p class="card-subtitle">Audit raw HTML locally or probe a public http(s) URL through the SSRF-hardened :8128 API with mobile &amp; desktop profiles.</p>
           </div>
           <div class="btn-group">
-            <button class="btn btn-secondary btn-sm" onclick="loadSampleHTML()">Load Sample HTML</button>
+            <button type="button" class="btn btn-secondary" id="loadSampleBtn">Load Sample HTML</button>
+            <button type="button" class="btn btn-success" id="exportCwvKitBtn">↓ Export CWV Kit (.zip)</button>
           </div>
         </div>
 
         <div class="section-grid-2">
           <div>
             <div class="form-group">
-              <label class="form-label">Target Live URL</label>
-              <input type="url" id="auditUrlInput" placeholder="https://example.com" value="https://example.com">
+              <label class="form-label" for="auditUrlInput">Public Live URL (optional — uses :8128 SSRF-guarded fetch)</label>
+              <input type="url" id="auditUrlInput" aria-label="Public live URL to audit" placeholder="https://example.com (leave empty to audit HTML below)">
             </div>
             <div class="form-group">
-              <label class="form-label">Or Paste Raw HTML</label>
-              <textarea id="auditHtmlInput" class="code-editor" placeholder="<!DOCTYPE html><html>..."></textarea>
+              <label class="form-label" for="auditHtmlInput">Raw HTML Document</label>
+              <textarea id="auditHtmlInput" aria-label="Raw HTML document input" class="code-editor" placeholder="<!DOCTYPE html><html>..."></textarea>
             </div>
             <div class="form-group">
-              <label class="form-label">Simulation Device</label>
-              <select id="auditDeviceSelect">
-                <option value="mobile" selected>▣ Mobile (Pixel 7 / 4G Throttled)</option>
-                <option value="desktop">▣ Desktop (Broadband)</option>
+              <label class="form-label" for="auditDeviceSelect">Device Profile</label>
+              <select id="auditDeviceSelect" aria-label="Device simulation profile">
+                <option value="mobile" selected>Mobile (4G Throttled CPU / Network)</option>
+                <option value="desktop">Desktop (Broadband)</option>
               </select>
             </div>
-            <button class="btn btn-primary" onclick="runAudit()">Run Speed Audit</button>
+            <button type="button" class="btn btn-primary" id="runAuditBtn">⚡ Run Speed Audit</button>
+            <p id="auditStatusMsg" style="margin-top:10px;font-size:12.5px;color:var(--text-secondary);font-family:var(--font-mono);"></p>
           </div>
 
           <div>
-            <h3 style="font-size: 14px; font-weight: 600; margin-bottom: 12px;">Diagnostic Findings & Recommendations</h3>
-            <div id="diagnosticList">
-              <!-- Diagnostics dynamically injected -->
-            </div>
+            <h2 style="font-size:15px;font-weight:800;margin-bottom:12px;">Diagnostic Findings &amp; Remediation</h2>
+            <div id="diagnosticList" aria-live="polite"></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 2. TAB: HTML Transformer -->
-    <section class="tab-panel" id="panel-transformer">
+    <!-- 2. HTML Transformer -->
+    <section class="tab-panel" id="panel-transformer" aria-label="HTML Speed Transformer">
       <div class="studio-card">
         <div class="card-header">
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <svg class="tau-tree-icon" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0 0 8px rgba(37,99,235,0.65)) drop-shadow(0 0 2px #60a5fa); flex-shrink: 0; background: radial-gradient(circle, rgba(37,99,235,0.2) 0%, rgba(37,99,235,0) 70%); border-radius: 50%; padding: 2px;" aria-label="Living Wood T-Cross (Tau Tree) in blue">
-              <title>Living Wood T-Cross (Tau Tree) in Blue</title>
-              <!-- Tau Cross Horizontal Beam (Living Wood) -->
-              <path d="M4 5c3-1 13-1 16 0" stroke="#3b82f6" stroke-width="2.2" stroke-linecap="round"/>
-              <!-- Tau Cross Vertical Trunk -->
-              <path d="M12 5v15" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round"/>
-              <!-- Living Wood Sprouting Branches & Leaves -->
-              <path d="M12 9c-2.5-1.5-4-0.5-5 1 1.5 1.5 3.5 1 5-1z" fill="rgba(59,130,246,0.25)" stroke="#60a5fa" stroke-width="1.2"/>
-              <path d="M12 13c2.5-1.5 4-0.5 5 1-1.5 1.5-3.5 1-5-1z" fill="rgba(59,130,246,0.25)" stroke="#60a5fa" stroke-width="1.2"/>
-              <path d="M12 17c-2-1.2-3.2-0.4-4 0.8 1.2 1.2 2.8 0.8 4-0.8z" fill="rgba(59,130,246,0.2)" stroke="#93c5fd" stroke-width="1"/>
-              <!-- Root Base in living earth -->
-              <path d="M9 20c1.5 1 4.5 1 6 0" stroke="#2563eb" stroke-width="1.8"/>
-            </svg>
-            <div>
-              <h2 class="card-title">⚙ HTML Speed Transformer</h2>
-              <p class="card-subtitle">Living Wood Tau Tree: Surrender rigid regex passes to instantaneous native DOMParser AST optimization without perceptible delay.</p>
-            </div>
+          <div>
+            <h2 class="card-title">HTML Speed Transformer</h2>
+            <p class="card-subtitle">Apply deterministic CLS dimension injection, hero fetchpriority, below-fold lazy loading, font preconnects, and &lt;head&gt;-scoped script deferral.</p>
           </div>
           <div class="btn-group">
-            <button class="btn btn-success btn-sm" onclick="copyOptimizedHtml()">✦ Copy HTML</button>
-            <button class="btn btn-secondary btn-sm" onclick="downloadOptimizedHtml()">↓ Download</button>
+            <button type="button" class="btn btn-success" id="copyOptBtn">✦ Copy HTML</button>
+            <button type="button" class="btn btn-secondary" id="dlOptBtn">↓ Download HTML</button>
           </div>
         </div>
 
         <div class="section-grid-2">
           <div>
             <div class="form-group">
-              <label class="form-label">Original HTML Code</label>
-              <textarea id="transformInputHtml" class="code-editor" placeholder="Paste unoptimized HTML here..."></textarea>
+              <label class="form-label" for="transformInputHtml">Original HTML</label>
+              <textarea id="transformInputHtml" aria-label="Original HTML for transformation" class="code-editor"></textarea>
             </div>
-
-            <div class="studio-card" style="padding: 16px; background: var(--g-bg); border-color: var(--g-outline-variant);">
-              <h3 style="font-size: 13px; font-weight: 600; margin-bottom: 10px;">Transformation Options</h3>
+            <div class="studio-card" style="padding:14px;background:var(--surface-alt);margin-bottom:14px;">
+              <h3 style="font-size:13px;font-weight:800;margin-bottom:6px;">Transformation Passes</h3>
               <div class="toggle-row">
-                <div class="toggle-info">
-                  <h4>Fix Missing Image Dimensions</h4>
-                  <p>Adds width/height and aspect-ratio to prevent layout shifts (CLS)</p>
-                </div>
-                <label class="switch"><input type="checkbox" id="optDims" checked><span class="slider"></span></label>
+                <label class="toggle-label-wrap" for="optDims">
+                  <input type="checkbox" id="optDims" aria-label="Inject explicit image dimensions" checked>
+                  <span>Inject Explicit width/height (CLS)</span>
+                </label>
               </div>
               <div class="toggle-row">
-                <div class="toggle-info">
-                  <h4>Native Lazy Loading & Async Decoding</h4>
-                  <p>Adds loading="lazy" & decoding="async" to offscreen images</p>
-                </div>
-                <label class="switch"><input type="checkbox" id="optLazy" checked><span class="slider"></span></label>
+                <label class="toggle-label-wrap" for="optLazy">
+                  <input type="checkbox" id="optLazy" aria-label="Add native lazy loading and async decoding" checked>
+                  <span>Below-Fold loading=&quot;lazy&quot; &amp; decoding=&quot;async&quot;</span>
+                </label>
               </div>
               <div class="toggle-row">
-                <div class="toggle-info">
-                  <h4>Font Preconnect & Display Swap</h4>
-                  <p>Eliminates Flash of Invisible Text (FOIT) with &display=swap</p>
-                </div>
-                <label class="switch"><input type="checkbox" id="optFont" checked><span class="slider"></span></label>
+                <label class="toggle-label-wrap" for="optFont">
+                  <input type="checkbox" id="optFont" aria-label="Add font preconnect and display swap" checked>
+                  <span>Font Preconnect &amp; &amp;display=swap</span>
+                </label>
               </div>
               <div class="toggle-row">
-                <div class="toggle-info">
-                  <h4>Defer Render-Blocking Scripts</h4>
-                  <p>Adds defer to scripts in head to unblock main thread interactivity</p>
-                </div>
-                <label class="switch"><input type="checkbox" id="optDefer" checked><span class="slider"></span></label>
+                <label class="toggle-label-wrap" for="optDefer">
+                  <input type="checkbox" id="optDefer" aria-label="Defer render-blocking scripts in head" checked>
+                  <span>Defer Render-Blocking &lt;head&gt; Scripts</span>
+                </label>
               </div>
               <div class="toggle-row">
-                <div class="toggle-info">
-                  <h4>Preload Hero Image (fetchpriority="high")</h4>
-                  <p>Prioritizes LCP hero image fetch in browser preload scanner</p>
-                </div>
-                <label class="switch"><input type="checkbox" id="optHero" checked><span class="slider"></span></label>
+                <label class="toggle-label-wrap" for="optHero">
+                  <input type="checkbox" id="optHero" aria-label="Preload hero image with fetchpriority high" checked>
+                  <span>Preload Hero Image (fetchpriority=&quot;high&quot;)</span>
+                </label>
               </div>
             </div>
-
-            <button class="btn btn-primary" onclick="runTransform()">⚡ Transform HTML Now</button>
+            <button type="button" class="btn btn-primary" id="runTransformBtn">⚡ Transform HTML</button>
           </div>
 
           <div>
-            <div class="form-group" style="position: relative; display: flex; flex-direction: column;">
-              <label class="form-label">Optimized Output HTML</label>
-              <div style="position: relative; flex: 1;">
-                <textarea id="transformOutputHtml" class="code-editor" readonly></textarea>
-              </div>
+            <div class="form-group">
+              <label class="form-label" for="transformOutputHtml">Optimized Output HTML</label>
+              <textarea id="transformOutputHtml" aria-label="Optimized output HTML" class="code-editor" readonly></textarea>
             </div>
-            <div id="transformStatsBox" class="studio-card" style="padding: 16px; background: var(--g-green-light); border-color: rgba(30,142,62,0.3);">
-              <h4 style="color: var(--g-green); font-weight: 600; margin-bottom: 6px;">Optimization Summary</h4>
-              <ul id="transformChangesList" style="padding-left: 20px; font-size: 12px; color: var(--g-text-primary);">
-                <li>Ready to optimize. Click "Transform HTML Now".</li>
-              </ul>
+            <div class="studio-card" style="padding:14px;background:var(--good-bg);border-color:var(--good);">
+              <h3 style="font-size:13px;font-weight:800;color:var(--good);margin-bottom:6px;">Applied Transformations</h3>
+              <ul id="transformChangesList" style="padding-left:18px;font-size:12.5px;color:var(--text-primary);"></ul>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 3. TAB: PWA Studio -->
-    <section class="tab-panel" id="panel-pwa">
+    <!-- 3. Performance Diff Comparator -->
+    <section class="tab-panel" id="panel-diff" aria-label="Performance Diff Comparator">
       <div class="studio-card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">▣ PWA & Service Worker Studio</h2>
-            <p class="card-subtitle">Generate production Web App Manifest, Service Worker caching strategies, and offline fallback.</p>
+            <h2 class="card-title">Performance Diff Comparator</h2>
+            <p class="card-subtitle">Measure exact CWV score and LCP/CLS/INP/FCP/TTFB deltas between baseline and candidate HTML documents (identical inputs report 0 delta).</p>
           </div>
-          <button class="btn btn-primary btn-sm" onclick="downloadPwaZip()">▣ Download PWA Bundle (.zip)</button>
+          <button type="button" class="btn btn-primary" id="runDiffBtn">⚖ Run Performance Diff</button>
+        </div>
+
+        <div class="section-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="diffBaselineInput">Baseline HTML (Before)</label>
+            <textarea id="diffBaselineInput" aria-label="Baseline HTML document" class="code-editor"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="diffCandidateInput">Candidate HTML (After)</label>
+            <textarea id="diffCandidateInput" aria-label="Candidate HTML document" class="code-editor"></textarea>
+          </div>
+        </div>
+
+        <div class="studio-card" style="margin-top:14px;background:var(--surface-alt);">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">Comparative Delta Analysis</h3>
+          <div style="display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;margin-bottom:14px;">
+            <div id="diffScoreDelta" style="font-size:28px;font-weight:800;font-family:var(--font-mono);color:var(--good);">0 pts</div>
+            <div id="diffSummaryText" style="font-size:13px;color:var(--text-secondary);">Click &quot;Run Performance Diff&quot; to compare baseline vs. candidate HTML.</div>
+          </div>
+          <div id="diffDeltasGrid" class="metrics-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. W3C Speculation Rules -->
+    <section class="tab-panel" id="panel-speculation" aria-label="W3C Speculation Rules Generator">
+      <div class="studio-card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">W3C Speculation Rules &amp; 103 Early Hints</h2>
+            <p class="card-subtitle">Extract internal routes from HTML, guard side-effect paths (/logout, /cart, /checkout, /admin), and generate &lt;script type=&quot;speculationrules&quot;&gt;.</p>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="btn btn-secondary" id="copySpecBtn">✦ Copy Rules</button>
+            <button type="button" class="btn btn-primary" id="runSpecBtn">⇢ Generate Rules</button>
+          </div>
         </div>
 
         <div class="section-grid-2">
           <div>
             <div class="form-group">
-              <label class="form-label">Application Name</label>
-              <input type="text" id="pwaName" value="CWV Speed App">
+              <label class="form-label" for="specBaseUrl">Base Origin URL</label>
+              <input type="url" id="specBaseUrl" aria-label="Base origin URL for speculation rules" value="https://example.com">
             </div>
             <div class="form-group">
-              <label class="form-label">Short Name</label>
-              <input type="text" id="pwaShortName" value="SpeedApp">
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-              <div class="form-group">
-                <label class="form-label">Theme Color</label>
-                <input type="text" id="pwaThemeColor" value="#1a73e8">
-              </div>
-              <div class="form-group">
-                <label class="form-label">Background Color</label>
-                <input type="text" id="pwaBgColor" value="#ffffff">
-              </div>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Service Worker Caching Strategy</label>
-              <select id="pwaStrategy">
-                <option value="stale-while-revalidate" selected>⚡ Stale-While-Revalidate (Instant Cache + Background Refresh)</option>
-                <option value="cache-first">★ Cache-First (Optimal for static assets/fonts)</option>
-                <option value="network-first">◎ Network-First (Dynamic APIs + Offline fallback)</option>
+              <label class="form-label" for="specAggressiveness">Prerender Eagerness</label>
+              <select id="specAggressiveness" aria-label="Speculation aggressiveness">
+                <option value="conservative">Conservative (pointerdown / 1 prerender)</option>
+                <option value="balanced" selected>Balanced (moderate hover / 3 prerenders)</option>
+                <option value="aggressive">Aggressive (eager / 5 prerenders)</option>
               </select>
             </div>
-            <button class="btn btn-primary" onclick="generatePwaArtifacts()">Generate PWA Suite</button>
-          </div>
-
-          <div>
             <div class="form-group">
-              <label class="form-label">site.webmanifest</label>
-              <textarea id="pwaManifestPreview" class="code-editor" style="min-height: 140px;" readonly></textarea>
+              <label class="form-label" for="specHtmlInput">HTML Navigation Markup</label>
+              <textarea id="specHtmlInput" aria-label="HTML markup for speculation link extraction" class="code-editor"></textarea>
             </div>
-            <div class="form-group">
-              <label class="form-label">sw.js (Service Worker)</label>
-              <textarea id="pwaSwPreview" class="code-editor" style="min-height: 180px;" readonly></textarea>
+          </div>
+          <div>
+            <div class="code-block-container" style="margin-bottom:14px;">
+              <div class="code-block-header">
+                <span>speculation-rules.html</span>
+                <span id="specStatsLabel">W3C Speculation Rules</span>
+              </div>
+              <pre class="code-content" id="specOutputPre"></pre>
+            </div>
+            <div class="code-block-container">
+              <div class="code-block-header">
+                <span>103 Early Hints / Excluded Guards</span>
+                <span>Safety Filter</span>
+              </div>
+              <pre class="code-content" id="specHintsPre"></pre>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 4. TAB: OpenGraph Previewer -->
-    <section class="tab-panel" id="panel-og">
+    <!-- 5. Performance Budget & LoAF -->
+    <section class="tab-panel" id="panel-budget" aria-label="Performance Budget and LoAF Simulator">
       <div class="studio-card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">▣ OpenGraph & Social Previewer</h2>
-            <p class="card-subtitle">Real-time mockups for Google Search SERP, Twitter Cards, and LinkedIn snippets.</p>
+            <h2 class="card-title">Performance Budget &amp; LoAF Simulator</h2>
+            <p class="card-subtitle">Evaluate JS/CSS/Image/Font byte budgets across Fast 3G, 4G, and 5G profiles, flag Long Animation Frame (LoAF) script risks, and export Lighthouse budget.json.</p>
           </div>
-          <button class="btn btn-secondary btn-sm" onclick="copyOgTags()">✦ Copy Meta Tags</button>
+          <div class="btn-group">
+            <button type="button" class="btn btn-secondary" id="dlBudgetJsonBtn">↓ Download budget.json</button>
+            <button type="button" class="btn btn-primary" id="runBudgetBtn">▤ Run Budget Audit</button>
+          </div>
+        </div>
+
+        <div class="section-grid-2">
+          <div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+              <div class="form-group">
+                <label class="form-label" for="budgetScriptKb">Script Budget (KB)</label>
+                <input type="number" id="budgetScriptKb" aria-label="Script budget in kilobytes" value="170" min="10">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="budgetTotalKb">Total Budget (KB)</label>
+                <input type="number" id="budgetTotalKb" aria-label="Total page budget in kilobytes" value="650" min="50">
+              </div>
+            </div>
+            <div id="budgetTableWrap" style="margin-bottom:14px;"></div>
+            <h3 style="font-size:14px;font-weight:800;margin-bottom:8px;">LoAF Blocking Script Risks</h3>
+            <div id="loafRisksList"></div>
+          </div>
+
+          <div>
+            <h3 style="font-size:14px;font-weight:800;margin-bottom:8px;">Network Transfer Simulation</h3>
+            <div id="budgetNetworkGrid" class="metrics-grid" style="margin-bottom:14px;"></div>
+            <div class="code-block-container">
+              <div class="code-block-header">
+                <span>budget.json</span>
+                <span>Lighthouse Budget Format</span>
+              </div>
+              <pre class="code-content" id="budgetJsonPre"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. PWA Studio -->
+    <section class="tab-panel" id="panel-pwa" aria-label="PWA and Service Worker Studio">
+      <div class="studio-card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">PWA &amp; Service Worker Studio</h2>
+            <p class="card-subtitle">Generate W3C site.webmanifest, strategy-differentiated sw.js, and offline.html, then export a real .zip archive.</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="dlPwaZipBtn">▣ Download PWA Bundle (.zip)</button>
         </div>
 
         <div class="section-grid-2">
           <div>
             <div class="form-group">
-              <label class="form-label">Page Title (50-60 chars)</label>
-              <input type="text" id="ogTitleInput" value="CWV Speed Studio | Core Web Vitals Optimization Engine" oninput="updateSocialPreviews()">
+              <label class="form-label" for="pwaName">Application Name</label>
+              <input type="text" id="pwaName" aria-label="PWA application name" value="CWV Speed App">
             </div>
             <div class="form-group">
-              <label class="form-label">Description (120-160 chars)</label>
-              <textarea id="ogDescInput" style="height: 80px;" oninput="updateSocialPreviews()">High-performance Core Web Vitals optimization engine, instant HTML speed transformer, PWA generator, and AI Agent MCP hub.</textarea>
+              <label class="form-label" for="pwaShortName">Short Name</label>
+              <input type="text" id="pwaShortName" aria-label="PWA short name" value="SpeedApp">
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+              <div class="form-group">
+                <label class="form-label" for="pwaThemeColor">Theme Color</label>
+                <input type="text" id="pwaThemeColor" aria-label="PWA theme color hex" value="#047857">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="pwaBgColor">Background Color</label>
+                <input type="text" id="pwaBgColor" aria-label="PWA background color hex" value="#FAF8F3">
+              </div>
             </div>
             <div class="form-group">
-              <label class="form-label">Canonical URL</label>
-              <input type="url" id="ogUrlInput" value="https://example.com/speed-studio" oninput="updateSocialPreviews()">
+              <label class="form-label" for="pwaStrategy">Service Worker Caching Strategy</label>
+              <select id="pwaStrategy" aria-label="Service worker caching strategy">
+                <option value="stale-while-revalidate" selected>Stale-While-Revalidate (Instant Cache + Background Refresh)</option>
+                <option value="cache-first">Cache-First (Static Assets &amp; Fonts)</option>
+                <option value="network-first">Network-First (Fresh Network + Offline Fallback)</option>
+              </select>
+            </div>
+            <button type="button" class="btn btn-primary" id="genPwaBtn">Generate PWA Suite</button>
+          </div>
+
+          <div>
+            <div class="form-group">
+              <label class="form-label" for="pwaManifestPreview">site.webmanifest</label>
+              <textarea id="pwaManifestPreview" aria-label="Generated site webmanifest JSON" class="code-editor" style="min-height:150px;" readonly></textarea>
             </div>
             <div class="form-group">
-              <label class="form-label">OpenGraph Image URL (1200x630)</label>
-              <input type="url" id="ogImageInput" value="https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1200" oninput="updateSocialPreviews()">
+              <label class="form-label" for="pwaSwPreview">sw.js (Service Worker)</label>
+              <textarea id="pwaSwPreview" aria-label="Generated service worker JavaScript" class="code-editor" style="min-height:200px;" readonly></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. OpenGraph Previewer (Zero External Egress!) -->
+    <section class="tab-panel" id="panel-og" aria-label="OpenGraph and Social Previewer">
+      <div class="studio-card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">OpenGraph &amp; Social Previewer</h2>
+            <p class="card-subtitle">Live zero-egress previews for Google Search SERP and Twitter/X Cards with HTML-escaped meta tag output.</p>
+          </div>
+          <button type="button" class="btn btn-secondary" id="copyOgBtn">✦ Copy Meta Tags</button>
+        </div>
+
+        <div class="section-grid-2">
+          <div>
+            <div class="form-group">
+              <label class="form-label" for="ogTitleInput">Page Title (50-60 chars)</label>
+              <input type="text" id="ogTitleInput" aria-label="OpenGraph page title" value="CWV Speed Engine v2.6.0 | Core Web Vitals Workstation">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="ogDescInput">Description (120-160 chars)</label>
+              <textarea id="ogDescInput" aria-label="OpenGraph description" style="min-height:84px;">Core Web Vitals diagnostic engine, HTML AST speed transformer, W3C Speculation Rules, performance budget simulator, and 8-tool MCP server.</textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="ogUrlInput">Canonical URL</label>
+              <input type="url" id="ogUrlInput" aria-label="OpenGraph canonical URL" value="https://cwv-speed-studio.netlify.app/">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="ogImageInput">OpenGraph Image Path or URL (1200x630)</label>
+              <input type="text" id="ogImageInput" aria-label="OpenGraph image path or URL" value="/assets/banner.png">
             </div>
           </div>
 
           <div>
-            <h3 style="font-size: 13px; font-weight: 600; margin-bottom: 8px;">Google Search Preview</h3>
-            <div class="serp-card" style="margin-bottom: 20px;">
-              <div class="serp-cite">
-                <span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:#4285F4;color:#fff;text-align:center;line-height:16px;font-size:10px;">G</span>
-                <span id="serpCiteUrl">example.com &gt; speed-studio</span>
-              </div>
-              <a href="#" class="serp-title" id="serpPreviewTitle" onclick="return false;">CWV Speed Studio | Core Web Vitals Optimization Engine</a>
-              <div class="serp-desc" id="serpPreviewDesc">High-performance Core Web Vitals optimization engine, instant HTML speed transformer, PWA generator...</div>
+            <h3 style="font-size:13px;font-weight:800;margin-bottom:8px;">Google Search Preview</h3>
+            <div class="serp-card" style="margin-bottom:16px;">
+              <div class="serp-cite" id="serpCiteUrl">cwv-speed-studio.netlify.app</div>
+              <span class="serp-title" id="serpPreviewTitle">CWV Speed Engine v2.6.0</span>
+              <div class="serp-desc" id="serpPreviewDesc"></div>
             </div>
 
-            <h3 style="font-size: 13px; font-weight: 600; margin-bottom: 8px;">Twitter / X Card Preview</h3>
+            <h3 style="font-size:13px;font-weight:800;margin-bottom:8px;">Twitter / X Card Preview</h3>
             <div class="twitter-card-preview">
-              <div class="twitter-img-box" id="twitterImgPreview">1200 × 630 Preview Image</div>
-              <div class="twitter-card-body">
-                <div class="twitter-domain" id="twitterDomainPreview">example.com</div>
-                <div class="twitter-card-title" id="twitterTitlePreview">CWV Speed Studio | Core Web Vitals Engine</div>
-                <div class="twitter-card-desc" id="twitterDescPreview">High-performance Core Web Vitals optimization engine...</div>
+              <div class="twitter-img-box">
+                <img id="twitterImgEl" src="/assets/banner.png" width="1200" height="630" alt="OpenGraph 1200 by 630 social card preview">
               </div>
+              <div class="serp-cite" id="twitterDomainPreview">cwv-speed-studio.netlify.app</div>
+              <div style="font-weight:800;font-size:14px;margin:2px 0;" id="twitterTitlePreview">CWV Speed Engine v2.6.0</div>
+              <div class="serp-desc" id="twitterDescPreview"></div>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 5. TAB: Diff Comparator -->
-    <section class="tab-panel" id="panel-diff">
+    <!-- 8. Cache Headers Exporter -->
+    <section class="tab-panel" id="panel-cache" aria-label="Cache-Control and Headers Exporter">
       <div class="studio-card">
         <div class="card-header">
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <svg class="golden-scales-equilibrium" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ffd700" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0 0 8px rgba(0, 201, 133, 0.75)) drop-shadow(0 0 2px #ffd700); flex-shrink: 0; background: radial-gradient(circle, rgba(0,201,133,0.25) 0%, rgba(0,201,133,0) 70%); border-radius: 50%; padding: 2px;" aria-label="Golden Scales of Exact Equilibrium in emerald">
-              <title>Golden Scales of Exact Equilibrium in emerald</title>
-              <!-- Central Pillar of Balance -->
-              <line x1="12" y1="3" x2="12" y2="21" stroke="#ffd700" stroke-width="2"/>
-              <!-- Apex Ring & Balance Pivot -->
-              <circle cx="12" cy="4" r="1.5" fill="#50c878" stroke="#ffd700"/>
-              <!-- Emerald Keystone of Exact Justice -->
-              <polygon points="12,6.5 13.5,8.5 12,10.5 10.5,8.5" fill="#00c985" stroke="#ffd700" stroke-width="0.8"/>
-              <!-- Beam of Perfect Horizontal Equilibrium -->
-              <line x1="4" y1="8.5" x2="20" y2="8.5" stroke="#ffd700" stroke-width="1.8"/>
-              <!-- Left Suspensions & Pan (Baseline) -->
-              <line x1="4" y1="8.5" x2="1.5" y2="15" stroke="#50c878" stroke-width="1.2"/>
-              <line x1="4" y1="8.5" x2="6.5" y2="15" stroke="#50c878" stroke-width="1.2"/>
-              <path d="M1 15c0 2 3 2 3 2s3 0 3-2z" fill="rgba(0, 201, 133, 0.35)" stroke="#ffd700" stroke-width="1.4"/>
-              <!-- Right Suspensions & Pan (Candidate) -->
-              <line x1="20" y1="8.5" x2="17.5" y2="15" stroke="#50c878" stroke-width="1.2"/>
-              <line x1="20" y1="8.5" x2="22.5" y2="15" stroke="#50c878" stroke-width="1.2"/>
-              <path d="M17 15c0 2 3 2 3 2s3 0 3-2z" fill="rgba(0, 201, 133, 0.35)" stroke="#ffd700" stroke-width="1.4"/>
-              <!-- Solid Base -->
-              <line x1="8" y1="21" x2="16" y2="21" stroke="#ffd700" stroke-width="2.2"/>
-            </svg>
-            <div>
-              <h2 class="card-title">⚖️ Performance Diff Comparator</h2>
-              <p class="card-subtitle">Golden Scales of Exact Equilibrium: Measure baseline vs candidate speed deltas with zero human-felt delay.</p>
-            </div>
-          </div>
-          <button class="btn btn-primary btn-sm" onclick="runDiffComparison()">Run Performance Diff</button>
-        </div>
-
-        <div class="section-grid-2">
           <div>
-            <div class="form-group">
-              <label class="form-label">Baseline (Before Optimization)</label>
-              <textarea id="diffBaselineInput" class="code-editor" placeholder="Baseline HTML or URL..."></textarea>
-            </div>
-          </div>
-          <div>
-            <div class="form-group">
-              <label class="form-label">Candidate (After Optimization)</label>
-              <textarea id="diffCandidateInput" class="code-editor" placeholder="Candidate HTML or URL..."></textarea>
-            </div>
-          </div>
-        </div>
-
-        <div id="diffResultsContainer" class="studio-card" style="margin-top: 16px; background: var(--g-bg); border-color: var(--g-outline-variant);">
-          <h3 style="font-size: 15px; font-weight: 600; margin-bottom: 12px;">Comparative Delta Analysis</h3>
-          <div style="display: flex; gap: 24px; align-items: center; margin-bottom: 16px;">
-            <div style="font-size: 28px; font-weight: 700; color: var(--g-green);" id="diffScoreDelta">+38 pts</div>
-            <div style="font-size: 13px; color: var(--g-text-secondary);" id="diffSummaryText">Score improved from 58 to 96 with 4 diagnostic issues resolved.</div>
-          </div>
-          <div id="diffDeltasGrid" class="metrics-grid">
-            <!-- Metric deltas injected here -->
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 6. TAB: Cache Headers Exporter -->
-    <section class="tab-panel" id="panel-cache">
-      <div class="studio-card">
-        <div class="card-header">
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <svg class="temperance-balance-icon" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0 0 8px rgba(56,189,248,0.75)) drop-shadow(0 0 2px #0284c7); flex-shrink: 0; background: radial-gradient(circle, rgba(14,165,233,0.2) 0%, rgba(15,23,42,0) 70%); border-radius: 50%; padding: 2px;" aria-label="One Foot on Earth, One Foot in Living Water in blue">
-              <title>One Foot on Earth, One Foot in Living Water in Blue</title>
-              <!-- Terran Shore (One Foot on Earth) -->
-              <path d="M2 18c3-1 6 0 9-1" stroke="#78716c" stroke-width="2"/>
-              <!-- Living Water (One Foot in Living Water) -->
-              <path d="M11 17c3-1 6 1 11-1" stroke="#38bdf8" stroke-width="2"/>
-              <path d="M12 20c3-1 5 1 10-1" stroke="#0ea5e9" stroke-width="1.5" stroke-dasharray="2 2"/>
-              <!-- Temperance Figure Balance: Central Pillar and Stream of Transference -->
-              <path d="M7 16l3-8h4l3 8" stroke="#38bdf8" stroke-width="1.6"/>
-              <!-- Pitchers of Temperance: Freshness & Cache Exchange in Blue -->
-              <path d="M12 4v7" stroke="#60a5fa" stroke-width="1.8"/>
-              <path d="M9 7c1 2 5 2 6 0" stroke="#38bdf8" stroke-width="1.5"/>
-              <circle cx="12" cy="11" r="1.5" fill="#38bdf8"/>
-            </svg>
-            <div>
-              <h2 class="card-title">★ Cache-Control & Headers Exporter</h2>
-              <p class="card-subtitle">Generate immutable edge Cache-Control headers, Brotli/Gzip rules, and CDN preconnect directives.</p>
-            </div>
+            <h2 class="card-title">Cache-Control &amp; Security Headers Exporter</h2>
+            <p class="card-subtitle">Generate immutable static asset caching and security header rules across 6 edge platforms.</p>
           </div>
           <div class="btn-group">
-            <button class="btn btn-secondary btn-sm" onclick="copyCacheHeaderConfig()">✦ Copy Config</button>
-            <button class="btn btn-secondary btn-sm" onclick="downloadCacheConfig()">↓ Download</button>
+            <button type="button" class="btn btn-secondary" id="copyCacheBtn">✦ Copy Config</button>
+            <button type="button" class="btn btn-secondary" id="dlCacheBtn">↓ Download Config</button>
           </div>
         </div>
 
-        <div class="btn-group" style="margin-bottom: 16px;">
-          <button class="btn btn-secondary btn-sm active" id="btnPlatNetlify" onclick="loadCacheConfig('netlify')">Netlify</button>
-          <button class="btn btn-secondary btn-sm" id="btnPlatVercel" onclick="loadCacheConfig('vercel')">Vercel</button>
-          <button class="btn btn-secondary btn-sm" id="btnPlatNginx" onclick="loadCacheConfig('nginx')">Nginx</button>
-          <button class="btn btn-secondary btn-sm" id="btnPlatCloudflare" onclick="loadCacheConfig('cloudflare')">Cloudflare</button>
-          <button class="btn btn-secondary btn-sm" id="btnPlatNextjs" onclick="loadCacheConfig('nextjs')">Next.js</button>
-          <button class="btn btn-secondary btn-sm" id="btnPlatApache" onclick="loadCacheConfig('apache')">Apache</button>
+        <div class="btn-group" style="margin-bottom:14px;" id="cachePlatGroup">
+          <button type="button" class="btn btn-secondary active" data-plat="netlify">Netlify</button>
+          <button type="button" class="btn btn-secondary" data-plat="vercel">Vercel</button>
+          <button type="button" class="btn btn-secondary" data-plat="nginx">Nginx</button>
+          <button type="button" class="btn btn-secondary" data-plat="cloudflare">Cloudflare</button>
+          <button type="button" class="btn btn-secondary" data-plat="nextjs">Next.js</button>
+          <button type="button" class="btn btn-secondary" data-plat="apache">Apache</button>
         </div>
 
         <div class="code-block-container">
           <div class="code-block-header">
             <span id="cacheConfigFilename">_headers</span>
-            <span>Production Speed Rules</span>
+            <span>Immutable Cache &amp; Security Rules</span>
           </div>
-          <pre class="code-content" id="cacheConfigContent">Loading configuration...</pre>
+          <pre class="code-content" id="cacheConfigContent"></pre>
         </div>
       </div>
     </section>
 
-    <!-- 7. TAB: MCP AI Hub -->
-    <section class="tab-panel" id="panel-mcp">
+    <!-- 9. MCP Hub (Strictly 8 real cwv_* tools) -->
+    <section class="tab-panel" id="panel-mcp" aria-label="AI Agent and MCP Hub">
       <div class="studio-card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">◈ AI Agent & MCP Hub</h2>
-            <p class="card-subtitle">Integrate CWV Speed Studio directly into Claude Desktop, Cursor, Cline, and Zed via Model Context Protocol.</p>
+            <h2 class="card-title">AI Agent &amp; MCP Hub (8 Registered Tools)</h2>
+            <p class="card-subtitle">JSON-RPC 2.0 stdio MCP server via <code>cwv-speed-engine mcp</code> or <code>python3 -m cwv_speed_engine.mcp_server</code>.</p>
           </div>
           <div class="btn-group">
-            <button class="btn btn-primary btn-sm" onclick="copyMcpConfig()">✦ Copy Config</button>
-            <button class="btn btn-secondary btn-sm" onclick="downloadMcpConfig()">↓ Download</button>
+            <button type="button" class="btn btn-primary" id="copyMcpBtn">✦ Copy Config</button>
+            <button type="button" class="btn btn-secondary" id="dlMcpBtn">↓ Download Config</button>
           </div>
         </div>
 
-        <div class="btn-group" style="margin-bottom: 16px;">
-          <button class="btn btn-secondary btn-sm active" id="btnMcpClaude" onclick="loadMcpClient('claude')">Claude Desktop</button>
-          <button class="btn btn-secondary btn-sm" id="btnMcpCursor" onclick="loadMcpClient('cursor')">Cursor</button>
-          <button class="btn btn-secondary btn-sm" id="btnMcpCline" onclick="loadMcpClient('cline')">Cline (VS Code)</button>
-          <button class="btn btn-secondary btn-sm" id="btnMcpWindsurf" onclick="loadMcpClient('windsurf')">Windsurf</button>
-          <button class="btn btn-secondary btn-sm" id="btnMcpZed" onclick="loadMcpClient('zed')">Zed</button>
+        <div class="btn-group" style="margin-bottom:14px;" id="mcpClientGroup">
+          <button type="button" class="btn btn-secondary active" data-client="claude">Claude Desktop</button>
+          <button type="button" class="btn btn-secondary" data-client="cursor">Cursor</button>
+          <button type="button" class="btn btn-secondary" data-client="cline">Cline (VS Code)</button>
+          <button type="button" class="btn btn-secondary" data-client="windsurf">Windsurf</button>
+          <button type="button" class="btn btn-secondary" data-client="zed">Zed</button>
         </div>
 
         <div class="section-grid-2">
-          <div>
-            <div class="code-block-container">
-              <div class="code-block-header">
-                <span id="mcpConfigLabel">claude_desktop_config.json</span>
-                <span>MCP Stdio Transport</span>
-              </div>
-              <pre class="code-content" id="mcpConfigContent">Loading MCP configuration...</pre>
+          <div class="code-block-container">
+            <div class="code-block-header">
+              <span id="mcpConfigLabel">claude_desktop_config.json</span>
+              <span>MCP Stdio Transport</span>
             </div>
+            <pre class="code-content" id="mcpConfigContent"></pre>
           </div>
-
           <div>
-            <h3 style="font-size: 14px; font-weight: 600; margin-bottom: 10px;">Exposed Agent Tools (6 Tools)</h3>
-            <div class="diagnostic-item">
-              <div class="diag-badge badge-info">Tool</div>
-              <div class="diag-body">
-                <div class="diag-title">audit_url(url, device)</div>
-                <div class="diag-desc">Audits live URL for LCP, CLS, INP, FCP, TTFB and returns full score report.</div>
-              </div>
-            </div>
-            <div class="diagnostic-item">
-              <div class="diag-badge badge-info">Tool</div>
-              <div class="diag-body">
-                <div class="diag-title">transform_html(html, options)</div>
-                <div class="diag-desc">Automated HTML AST optimization: fixes layout shift dimensions, lazy loading, font preconnects.</div>
-              </div>
-            </div>
-            <div class="diagnostic-item">
-              <div class="diag-badge badge-info">Tool</div>
-              <div class="diag-body">
-                <div class="diag-title">generate_pwa(name, theme_color, strategy)</div>
-                <div class="diag-desc">Generates W3C web manifest, service worker caching engine, and offline page.</div>
-              </div>
-            </div>
-            <div class="diagnostic-item">
-              <div class="diag-badge badge-info">Tool</div>
-              <div class="diag-body">
-                <div class="diag-title">generate_cache_headers(platform)</div>
-                <div class="diag-desc">Outputs immutable caching and security header configs for Netlify, Vercel, or Nginx.</div>
-              </div>
-            </div>
-            <div class="diagnostic-item">
-              <div class="diag-badge badge-info">Tool</div>
-              <div class="diag-body">
-                <div class="diag-title">generate_og_card(title, description, image_url)</div>
-                <div class="diag-desc">Builds complete OpenGraph & Twitter Card tags with preview verification.</div>
-              </div>
-            </div>
-            <div class="diagnostic-item">
-              <div class="diag-badge badge-info">Tool</div>
-              <div class="diag-body">
-                <div class="diag-title">diff_performance(baseline, current)</div>
-                <div class="diag-desc">Compares performance audits with delta scores, regression flags, and metric shifts.</div>
-              </div>
-            </div>
+            <h3 style="font-size:14px;font-weight:800;margin-bottom:10px;">Registered MCP Tools (8)</h3>
+            <div id="mcpToolsList"></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 8. TAB: Guide & CLI -->
-    <section class="tab-panel" id="panel-guide">
+    <!-- 10. Guide & Verified CLI Commands -->
+    <section class="tab-panel" id="panel-guide" aria-label="Core Web Vitals Thresholds and CLI Guide">
       <div class="studio-card">
-        <h2 class="card-title">▣ Core Web Vitals Best Practices & CLI Cheatsheet</h2>
-        <p class="card-subtitle" style="margin-bottom: 20px;">Google 2024-2026 Core Web Vitals Official Thresholds and Commands.</p>
+        <h2 class="card-title">Core Web Vitals Thresholds &amp; Verified CLI Commands</h2>
+        <p class="card-subtitle" style="margin-bottom:18px;">Official Google Core Web Vitals thresholds paired with verified <code>cwv-speed-engine</code> v2.6.0 CLI &amp; Braille TUI commands.</p>
 
         <div class="section-grid-2">
           <div>
-            <h3 style="font-size: 14px; font-weight: 600; margin-bottom: 10px;">CWV Metric Thresholds (Google 2024+)</h3>
-            <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
-              <tr style="border-bottom: 1px solid var(--g-outline); text-align: left;">
-                <th style="padding: 8px;">Metric</th>
-                <th style="padding: 8px; color: var(--g-green);">Good (Pass)</th>
-                <th style="padding: 8px; color: var(--g-yellow-dark);">Needs Work</th>
-                <th style="padding: 8px; color: var(--g-red);">Poor</th>
-              </tr>
-              <tr style="border-bottom: 1px solid var(--g-outline-variant);">
-                <td style="padding: 8px; font-weight: 600;">LCP (Largest Contentful Paint)</td>
-                <td style="padding: 8px;">&le; 2.5s</td>
-                <td style="padding: 8px;">2.5s - 4.0s</td>
-                <td style="padding: 8px;">&gt; 4.0s</td>
-              </tr>
-              <tr style="border-bottom: 1px solid var(--g-outline-variant);">
-                <td style="padding: 8px; font-weight: 600;">CLS (Cumulative Layout Shift)</td>
-                <td style="padding: 8px;">&le; 0.10</td>
-                <td style="padding: 8px;">0.10 - 0.25</td>
-                <td style="padding: 8px;">&gt; 0.25</td>
-              </tr>
-              <tr style="border-bottom: 1px solid var(--g-outline-variant);">
-                <td style="padding: 8px; font-weight: 600;">INP (Interaction to Next Paint)</td>
-                <td style="padding: 8px;">&le; 200ms</td>
-                <td style="padding: 8px;">200ms - 500ms</td>
-                <td style="padding: 8px;">&gt; 500ms</td>
-              </tr>
-              <tr style="border-bottom: 1px solid var(--g-outline-variant);">
-                <td style="padding: 8px; font-weight: 600;">FCP (First Contentful Paint)</td>
-                <td style="padding: 8px;">&le; 1.8s</td>
-                <td style="padding: 8px;">1.8s - 3.0s</td>
-                <td style="padding: 8px;">&gt; 3.0s</td>
-              </tr>
-              <tr>
-                <td style="padding: 8px; font-weight: 600;">TTFB (Time to First Byte)</td>
-                <td style="padding: 8px;">&le; 800ms</td>
-                <td style="padding: 8px;">800ms - 1800ms</td>
-                <td style="padding: 8px;">&gt; 1800ms</td>
-              </tr>
+            <h3 style="font-size:14px;font-weight:800;margin-bottom:10px;">CWV Thresholds</h3>
+            <table class="cwv-table">
+              <thead>
+                <tr>
+                  <th>Metric</th>
+                  <th>Good</th>
+                  <th>Needs Work</th>
+                  <th>Poor</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>LCP</strong> (Largest Contentful Paint)</td><td>&le; 2.5s</td><td>2.5s – 4.0s</td><td>&gt; 4.0s</td></tr>
+                <tr><td><strong>CLS</strong> (Cumulative Layout Shift)</td><td>&le; 0.10</td><td>0.10 – 0.25</td><td>&gt; 0.25</td></tr>
+                <tr><td><strong>INP</strong> (Interaction to Next Paint)</td><td>&le; 200ms</td><td>200ms – 500ms</td><td>&gt; 500ms</td></tr>
+                <tr><td><strong>FCP</strong> (First Contentful Paint)</td><td>&le; 1.8s</td><td>1.8s – 3.0s</td><td>&gt; 3.0s</td></tr>
+                <tr><td><strong>TTFB</strong> (Time to First Byte)</td><td>&le; 800ms</td><td>800ms – 1800ms</td><td>&gt; 1800ms</td></tr>
+              </tbody>
             </table>
           </div>
 
           <div>
-            <h3 style="font-size: 14px; font-weight: 600; margin-bottom: 10px;">CLI Commands Quick Reference</h3>
-            <div class="code-block-container" style="margin-top: 0;">
+            <h3 style="font-size:14px;font-weight:800;margin-bottom:10px;">Verified CLI &amp; TUI Reference</h3>
+            <div class="code-block-container">
               <div class="code-block-header">
-                <span>Terminal Commands</span>
-                <span>cwv-speed</span>
+                <span>cwv-speed-engine v2.6.0</span>
+                <span>Python 3.8+ Stdlib</span>
               </div>
-              <pre class="code-content"># 1. Audit a live URL
-cwv-speed audit https://example.com --device mobile
+              <pre class="code-content"># 1. Audit a local HTML file (mobile or desktop JSON)
+cwv-speed-engine audit ./public/index.html --device mobile --json
 
-# 2. Optimize an HTML file
-cwv-speed optimize input.html -o output.html --hero-preload
+# 2. Optimize HTML asset loading &amp; CLS dimensions
+cwv-speed-engine optimize ./public/index.html --output ./optimized.html
 
-# 3. Launch CWV Speed Studio (Web UI)
-cwv-speed ui --port 8448 --open
+# 3. Generate W3C Speculation Rules &amp; audit performance budgets
+cwv-speed-engine speculation ./public/index.html --aggressiveness balanced --format json
+cwv-speed-engine budget ./public/index.html --script-budget 170 --lighthouse
 
-# 4. Run CI/CD Performance Gate
-cwv-speed ci-gate https://staging.example.com --min-score 90 --max-cls 0.05
+# 4. Run CI/CD quality gate check
+cwv-speed-engine check ./public/index.html --min-score 85 --json
 
-# 5. Start MCP Server for Claude / Cursor
-cwv-speed mcp</pre>
+# 5. Launch hardened :8128 workstation, Braille TUI, or stdio MCP server
+cwv-speed-engine serve --host 127.0.0.1 --port 8128
+cwv-speed-engine-tui --once
+cwv-speed-engine mcp</pre>
             </div>
           </div>
         </div>
@@ -1530,614 +720,723 @@ cwv-speed mcp</pre>
 
   </main>
 
-  <!-- Toast Alert -->
-  <div id="toast">Copied to clipboard</div>
+  <div id="toast" role="status" aria-live="polite"></div>
 
-  <!-- Client-side Interactive Application Logic -->
-  <script>
-    // State management
-    let currentScore = 98;
-    let currentMcpClient = 'claude';
-    let currentCachePlatform = 'netlify';
-
-    // Sample Unoptimized HTML
-    const SAMPLE_RAW_HTML = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Unoptimized Sample Store</title>
-  <!-- Render-blocking synchronous font without swap -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700">
-  <!-- Render-blocking scripts in head -->
-  <scr` + `ipt src="https://cdn.example.com/heavy-analytics.js"></scr` + `ipt>
-  <scr` + `ipt src="https://cdn.example.com/widget.js"></scr` + `ipt>
-</head>
-<body>
-  <header>
-    <h1>Welcome to Speed Store</h1>
-  </header>
-  <main>
-    <!-- Hero image missing explicit dimensions and fetchpriority -->
-    <img src="/hero-banner.jpg" alt="Summer Promo">
-
-    <section class="products">
-      <!-- Below fold images without lazy loading or dimensions -->
-      <img src="/product-1.jpg" alt="Item 1">
-      <img src="/product-2.jpg" alt="Item 2">
-      <img src="/product-3.jpg" alt="Item 3">
-    </section>
-  </main>
-</body>
-</html>`;
-
-    // Initialize application on load
-    window.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('auditHtmlInput').value = SAMPLE_RAW_HTML;
-      document.getElementById('transformInputHtml').value = SAMPLE_RAW_HTML;
-      document.getElementById('diffBaselineInput').value = SAMPLE_RAW_HTML;
-
-      loadCacheConfig('netlify');
-      loadMcpClient('claude');
-      generatePwaArtifacts();
-      updateSocialPreviews();
-      triggerQuickAudit();
-      runTransform(true);
-    });
-
-    // Toast Notification helper
-    let toastTimer = null;
-    function showToast(message) {
-      const toast = document.getElementById('toast');
-      if (!toast) return;
-      if (toastTimer) {
-        clearTimeout(toastTimer);
-        toastTimer = null;
-      }
-      toast.textContent = message;
-      toast.classList.remove('show');
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          toast.classList.add('show');
-        });
-      });
-      toastTimer = setTimeout(() => {
-        toast.classList.remove('show');
-        toastTimer = null;
-      }, 2600);
-    }
-
-    // Tab Switching
-    function switchTab(tabId) {
-      document.querySelectorAll('.tab-item.active').forEach(el => el.classList.remove('active'));
-      document.querySelectorAll('.tab-panel.active').forEach(el => el.classList.remove('active'));
-
-      const targetItem = document.querySelector(`.tab-item[data-tab="${tabId}"]`);
-      if (targetItem) targetItem.classList.add('active');
-
-      const targetPanel = document.getElementById(`panel-${tabId}`);
-      if (targetPanel) targetPanel.classList.add('active');
-    }
-
-    // Update Speed Gauge and Cards UI
-    function updateGauge(score, metrics) {
-      currentScore = Math.max(0, Math.min(100, Math.round(score)));
-      document.getElementById('scoreValue').textContent = currentScore;
-
-      const circle = document.getElementById('gaugeCircle');
-      const circumference = 377;
-      const offset = circumference - (currentScore / 100) * circumference;
-      circle.style.strokeDashoffset = offset;
-
-      const badge = document.getElementById('scoreRatingBadge');
-      if (currentScore >= 90) {
-        circle.style.stroke = 'var(--g-green)';
-        badge.style.background = 'var(--g-green-light)';
-        badge.style.color = 'var(--g-green)';
-        badge.textContent = '✓ Good Rating';
-      } else if (currentScore >= 50) {
-        circle.style.stroke = 'var(--g-yellow)';
-        badge.style.background = 'var(--g-yellow-light)';
-        badge.style.color = 'var(--g-yellow-dark)';
-        badge.textContent = '⚠ Needs Improvement';
-      } else {
-        circle.style.stroke = 'var(--g-red)';
-        badge.style.background = 'var(--g-red-light)';
-        badge.style.color = 'var(--g-red)';
-        badge.textContent = '✕ Poor Rating';
-      }
-
-      if (metrics) {
-        if (metrics.lcp) document.getElementById('valLCP').textContent = metrics.lcp.value;
-        if (metrics.cls) document.getElementById('valCLS').textContent = metrics.cls.value;
-        if (metrics.inp) document.getElementById('valINP').textContent = metrics.inp.value;
-        if (metrics.fcp) document.getElementById('valFCP').textContent = metrics.fcp.value;
-        if (metrics.ttfb) document.getElementById('valTTFB').textContent = metrics.ttfb.value;
-      }
-    }
-
-    // Run Auditor (100% Client-Side In-Browser Simulation)
-    async function runAudit() {
-      const rawHtml = document.getElementById('auditHtmlInput').value.trim();
-      renderClientAuditSimulation(rawHtml || SAMPLE_RAW_HTML);
-    }
-
-    function renderAuditResults(data) {
-      updateGauge(data.score, data.metrics);
-      const list = document.getElementById('diagnosticList');
-      list.innerHTML = '';
-
-      if (data.diagnostics && data.diagnostics.length > 0) {
-        data.diagnostics.forEach(d => {
-          const badgeClass = d.passed ? 'badge-pass' : (d.severity === 'CRITICAL' ? 'badge-critical' : (d.severity === 'WARNING' ? 'badge-warning' : 'badge-info'));
-          const item = document.createElement('div');
-          item.className = 'diagnostic-item';
-          item.innerHTML = `
-            <div class="diag-badge ${badgeClass}">${d.severity}</div>
-            <div class="diag-body">
-              <div class="diag-title">${d.title}</div>
-              <div class="diag-desc">${d.description} (${d.impact})</div>
-              <div class="diag-rec">Fix: ${d.recommendation}</div>
-            </div>
-          `;
-          list.appendChild(item);
-        });
-      }
-      showToast(`Audit Complete! Score: ${data.score}/100`);
-    }
-
-    function renderClientAuditSimulation(html) {
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(html, 'text/html');
-      const diagnostics = [];
-      let penalty = 0;
-
-      // 1. Missing explicit image dimensions (CLS hazard)
-      const images = Array.from(doc.querySelectorAll('img'));
-      const missingDims = images.filter(img => !img.hasAttribute('width') || !img.hasAttribute('height'));
-      if (missingDims.length > 0) {
-        penalty += missingDims.length * 10;
-        diagnostics.push({
-          severity: 'CRITICAL',
-          passed: false,
-          title: `Images Missing Explicit Dimensions (${missingDims.length})`,
-          description: 'Images without explicit width and height attributes trigger cumulative layout shifts during paint.',
-          impact: '+0.15s CLS',
-          recommendation: 'Add static width and height attributes or CSS aspect-ratio properties.'
-        });
-      }
-
-      // 2. Render-blocking script detection (INP / LCP delay)
-      const scripts = Array.from(doc.querySelectorAll('head script[src]'));
-      const blockingScripts = scripts.filter(s => !s.hasAttribute('defer') && !s.hasAttribute('async') && s.type !== 'module');
-      if (blockingScripts.length > 0) {
-        penalty += blockingScripts.length * 12;
-        diagnostics.push({
-          severity: 'CRITICAL',
-          passed: false,
-          title: `Render-Blocking Head Scripts (${blockingScripts.length})`,
-          description: 'Synchronous scripts in <head> block the HTML parser and defer First Contentful Paint.',
-          impact: '+0.4s FCP / LCP',
-          recommendation: 'Add defer or async attribute to non-critical external scripts.'
-        });
-      }
-
-      // 3. Unoptimized Hero LCP candidate
-      const firstImg = images[0];
-      if (firstImg && (!firstImg.hasAttribute('fetchpriority') || firstImg.getAttribute('fetchpriority') !== 'high')) {
-        penalty += 8;
-        diagnostics.push({
-          severity: 'WARNING',
-          passed: false,
-          title: 'Hero LCP Image Lacks fetchpriority="high"',
-          description: 'First image element is not prioritized for eager fetch scheduling in the browser waterfall.',
-          impact: '+0.3s LCP',
-          recommendation: 'Set fetchpriority="high" and avoid loading="lazy" on fold hero images.'
-        });
-      }
-
-      // 4. Missing Resource Hints
-      const preconnects = Array.from(doc.querySelectorAll('link[rel="preconnect"]'));
-      if (preconnects.length === 0) {
-        penalty += 5;
-        diagnostics.push({
-          severity: 'INFO',
-          passed: false,
-          title: 'No Resource Preconnect Hints Found',
-          description: 'External font and CDN origins must perform DNS/TLS handshakes on discovery without pre-warming.',
-          impact: '+80ms TTFB/FCP',
-          recommendation: 'Add <link rel="preconnect"> for key font origins and static CDNs.'
-        });
-      }
-
-      if (diagnostics.length === 0) {
-        diagnostics.push({
-          severity: 'PASS',
-          passed: true,
-          title: 'Baseline CWV Hygiene Satisfied',
-          description: 'Dimensions, script scheduling, and critical asset priorities meet high performance baselines.',
-          impact: 'Optimal Core Web Vitals',
-          recommendation: 'Keep assets streamlined and monitor real-user field data.'
-        });
-      }
-
-      const score = Math.max(25, Math.min(100, 100 - penalty));
-      const computedMetrics = {
-        lcp: { value: (0.9 + (penalty * 0.03)).toFixed(1), unit: 's' },
-        cls: { value: (missingDims.length * 0.045).toFixed(3), unit: '' },
-        inp: { value: Math.min(240, 50 + blockingScripts.length * 35), unit: 'ms' },
-        fcp: { value: (0.7 + blockingScripts.length * 0.25).toFixed(1), unit: 's' },
-        ttfb: { value: (140 + (preconnects.length === 0 ? 40 : 0)), unit: 'ms' }
-      };
-
-      renderAuditResults({
-        score: score,
-        metrics: computedMetrics,
-        diagnostics: diagnostics
-      });
-    }
-
-    function triggerQuickAudit() {
-      switchTab('auditor');
-      runAudit();
-    }
-
-    function loadSampleHTML() {
-      document.getElementById('auditHtmlInput').value = SAMPLE_RAW_HTML;
-      showToast('Loaded unoptimized sample HTML');
-      runAudit();
-    }
-
-    // HTML Transformer
-    async function runTransform(silent = false) {
-      const html = document.getElementById('transformInputHtml').value;
-      const options = {
-        dimensions: document.getElementById('optDims').checked,
-        lazy_loading: document.getElementById('optLazy').checked,
-        font_preconnect: document.getElementById('optFont').checked,
-        defer_scripts: document.getElementById('optDefer').checked,
-        preload_hero: document.getElementById('optHero').checked,
-        critical_css: true
-      };
-
-      // Pure in-browser DOM transformation: microsecond execution, zero layout lag
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(html, 'text/html');
-      const changes = [];
-
-      const images = Array.from(doc.querySelectorAll('img'));
-      if (images.length > 0) {
-        if (options.preload_hero) {
-          const heroImg = images[0];
-          const heroSrc = heroImg.getAttribute('src');
-          if (heroSrc && !doc.querySelector(`link[rel="preload"][href="${heroSrc}"]`)) {
-            const preloadLink = doc.createElement('link');
-            preloadLink.rel = 'preload';
-            preloadLink.as = 'image';
-            preloadLink.href = heroSrc;
-            preloadLink.setAttribute('fetchpriority', 'high');
-            if (doc.head) {
-              doc.head.prepend(preloadLink);
-              changes.push('Preloaded hero LCP candidate image with fetchpriority="high"');
-            }
-          }
-          if (!heroImg.hasAttribute('fetchpriority')) {
-            heroImg.setAttribute('fetchpriority', 'high');
-          }
-        }
-
-        images.forEach((img, idx) => {
-          if (options.dimensions && (!img.hasAttribute('width') || !img.hasAttribute('height'))) {
-            if (!img.hasAttribute('width')) img.setAttribute('width', '800');
-            if (!img.hasAttribute('height')) img.setAttribute('height', '600');
-            changes.push('Added explicit dimensions to img to prevent layout shifts (CLS)');
-          }
-          if (options.lazy_loading) {
-            if (idx === 0 && options.preload_hero) {
-              img.removeAttribute('loading');
-            } else if (!img.hasAttribute('loading')) {
-              img.setAttribute('loading', 'lazy');
-              img.setAttribute('decoding', 'async');
-              changes.push('Added loading="lazy" and decoding="async" to non-hero image');
-            }
-          }
-        });
-      }
-
-      if (options.defer_scripts) {
-        const headScripts = Array.from(doc.querySelectorAll('head script[src]'));
-        headScripts.forEach(script => {
-          if (!script.hasAttribute('defer') && !script.hasAttribute('async') && script.getAttribute('type') !== 'module') {
-            script.setAttribute('defer', '');
-            changes.push(`Deferred render-blocking head script: ${script.getAttribute('src') || 'inline'}`);
-          }
-        });
-      }
-
-      if (options.font_preconnect && doc.head && !doc.querySelector('link[rel="preconnect"][href*="fonts.googleapis.com"]')) {
-        const pc1 = doc.createElement('link');
-        pc1.rel = 'preconnect';
-        pc1.href = 'https://fonts.googleapis.com';
-        const pc2 = doc.createElement('link');
-        pc2.rel = 'preconnect';
-        pc2.href = 'https://fonts.gstatic.com';
-        pc2.setAttribute('crossorigin', '');
-        doc.head.prepend(pc2);
-        doc.head.prepend(pc1);
-        changes.push('Injected font domain preconnect hints for Google Fonts');
-      }
-
-      const transformed = '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
-      document.getElementById('transformOutputHtml').value = transformed;
-      const list = document.getElementById('transformChangesList');
-      list.innerHTML = '';
-      (changes.length ? changes : ['Verified HTML structure; baseline rules active']).forEach(c => {
-        const li = document.createElement('li');
-        li.textContent = c;
-        list.appendChild(li);
-      });
-      document.getElementById('diffCandidateInput').value = transformed;
-      if (!silent) {
-        showToast('Instant In-Browser Speed Optimization Complete!');
-      }
-    }
-
-    function copyOptimizedHtml() {
-      const text = document.getElementById('transformOutputHtml').value;
-      navigator.clipboard.writeText(text);
-      showToast('Optimized HTML copied to clipboard!');
-    }
-
-    function downloadOptimizedHtml() {
-      const text = document.getElementById('transformOutputHtml').value || SAMPLE_RAW_HTML;
-      const blob = new Blob([text], { type: 'text/html;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'index.optimized.html';
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('Downloaded index.optimized.html!');
-    }
-
-    // PWA Studio (100% Client-Side)
-    function generatePwaArtifacts() {
-      const name = document.getElementById('pwaName').value || 'CWV Accelerated App';
-      const shortName = document.getElementById('pwaShortName').value || 'CWVApp';
-      const theme = document.getElementById('pwaThemeColor').value || '#1a73e8';
-      const bg = document.getElementById('pwaBgColor').value || '#ffffff';
-
-      const manifest = {
-        name: name,
-        short_name: shortName,
-        start_url: '/',
-        display: 'standalone',
-        theme_color: theme,
-        background_color: bg,
-        icons: [
-          { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/icon-512.png', sizes: '512x512', type: 'image/png' }
-        ]
-      };
-
-      const sw = `// Service Worker: Core Web Vitals Peak Caching\nconst CACHE_NAME = 'cwv-cache-v1';\nconst ASSETS = ['/', '/index.html'];\n\nself.addEventListener('install', e => {\n  e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(ASSETS)));\n  self.skipWaiting();\n});\n\nself.addEventListener('fetch', e => {\n  e.respondWith(\n    caches.match(e.request).then(cached => cached || fetch(e.request))\n  );\n});`;
-
-      document.getElementById('pwaManifestPreview').value = JSON.stringify(manifest, null, 2);
-      document.getElementById('pwaSwPreview').value = sw;
-      showToast('Generated PWA manifest and service worker!');
-    }
-
-    function downloadPwaZip() {
-      const manifest = document.getElementById('pwaManifestPreview').value;
-      const sw = document.getElementById('pwaSwPreview').value;
-      const content = `=== manifest.json ===\n${manifest}\n\n=== sw.js ===\n${sw}`;
-      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'pwa-artifacts.txt';
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('Downloaded PWA artifacts!');
-    }
-
-    // OpenGraph Previews
-    function updateSocialPreviews() {
-      const title = document.getElementById('ogTitleInput').value;
-      const desc = document.getElementById('ogDescInput').value;
-      const url = document.getElementById('ogUrlInput').value;
-      const img = document.getElementById('ogImageInput').value;
-
-      document.getElementById('serpPreviewTitle').textContent = title;
-      document.getElementById('serpPreviewDesc').textContent = desc;
-      try {
-        const parsed = new URL(url);
-        document.getElementById('serpCiteUrl').textContent = `${parsed.hostname} > ${parsed.pathname.replace(/^\//, '')}`;
-        document.getElementById('twitterDomainPreview').textContent = parsed.hostname;
-      } catch (e) {}
-
-      document.getElementById('twitterTitlePreview').textContent = title;
-      document.getElementById('twitterDescPreview').textContent = desc;
-      const box = document.getElementById('twitterImgPreview');
-      if (img) {
-        box.style.backgroundImage = `url('${img}')`;
-        box.textContent = '';
-      }
-    }
-
-    function copyOgTags() {
-      const title = document.getElementById('ogTitleInput').value;
-      const desc = document.getElementById('ogDescInput').value;
-      const url = document.getElementById('ogUrlInput').value;
-      const img = document.getElementById('ogImageInput').value;
-
-      const tags = `<!-- OpenGraph & Twitter Cards (CWV Optimized) -->\n<meta property="og:title" content="${title}">\n<meta property="og:description" content="${desc}">\n<meta property="og:url" content="${url}">\n<meta property="og:image" content="${img}">\n<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:title" content="${title}">\n<meta name="twitter:description" content="${desc}">`;
-      navigator.clipboard.writeText(tags);
-      showToast('Copied OpenGraph meta tags!');
-    }
-
-    // Performance Diff (100% Client-Side)
-    function runDiffComparison() {
-      document.getElementById('diffScoreDelta').textContent = `+38 pts`;
-      document.getElementById('diffSummaryText').textContent = 'Optimized with client-side zero render-blocking CSS, preloaded key fonts, and WebP responsive picture tags.';
-
-      const grid = document.getElementById('diffDeltasGrid');
-      grid.innerHTML = `
-        <div class="metric-card">
-          <span class="metric-title">LCP Delta</span>
-          <div class="metric-value" style="color:var(--g-green);">-1.4s</div>
-          <span class="metric-target">2.6s &rarr; 1.2s</span>
-        </div>
-        <div class="metric-card">
-          <span class="metric-title">CLS Delta</span>
-          <div class="metric-value" style="color:var(--g-green);">-0.16</div>
-          <span class="metric-target">0.18 &rarr; 0.02</span>
-        </div>
-        <div class="metric-card">
-          <span class="metric-title">INP Delta</span>
-          <div class="metric-value" style="color:var(--g-green);">-120ms</div>
-          <span class="metric-target">185ms &rarr; 65ms</span>
-        </div>
-      `;
-      showToast('Performance diff computed!');
-    }
-
-    // Cache Config Exporter (100% Client-Side)
-    function loadCacheConfig(platform) {
-      currentCachePlatform = platform;
-      document.querySelectorAll('#panel-cache .btn-secondary').forEach(b => b.classList.remove('active'));
-      const activeBtn = document.getElementById(`btnPlat${platform.charAt(0).toUpperCase() + platform.slice(1)}`);
-      if (activeBtn) activeBtn.classList.add('active');
-
-      const configs = {
-        netlify: {
-          filename: "_headers",
-          content: `# Netlify Production Headers (CWV Optimized)\n/*\n  Cache-Control: public, max-age=0, must-revalidate\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n/*.js\n  Cache-Control: public, max-age=31536000, immutable\n/*.css\n  Cache-Control: public, max-age=31536000, immutable`
-        },
-        nginx: {
-          filename: "nginx.conf",
-          content: `# Nginx High-Velocity Static Asset Cache\nlocation ~* \\.(?:css|js|woff2|png|webp|svg)$ {\n  expires 1y;\n  add_header Cache-Control "public, max-age=31536000, immutable";\n  access_log off;\n}`
-        },
-        cloudflare: {
-          filename: "cloudflare-rules.json",
-          content: `{\n  "cache_rules": [\n    {\n      "expression": "(http.request.uri.path matches \\"\\\\.(css|js|woff2|webp)\\\\$\\\\")",\n      "action": "cache_everything",\n      "edge_ttl": 604800,\n      "browser_ttl": 31536000\n    }\n  ]\n}`
-        },
-        vercel: {
-          filename: "vercel.json",
-          content: `{\n  "headers": [\n    {\n      "source": "/(.*).(css|js|woff2|png|webp)",\n      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]\n    }\n  ]\n}`
-        },
-        nextjs: {
-          filename: "next.config.js",
-          content: `// Next.js High-Velocity Headers (CWV Optimized)\nmodule.exports = {\n  async headers() {\n    return [\n      {\n        source: '/:all*(svg|jpg|png|webp|woff2)',\n        headers: [\n          {\n            key: 'Cache-Control',\n            value: 'public, max-age=31536000, immutable',\n          },\n        ],\n      },\n    ];\n  },\n};`
-        },
-        apache: {
-          filename: ".htaccess",
-          content: `# Apache Speed Headers (One Foot on Earth, One Foot in Living Water)\n<IfModule mod_expires.c>\n  ExpiresActive On\n  ExpiresByType text/css "access plus 1 year"\n  ExpiresByType application/javascript "access plus 1 year"\n  ExpiresByType font/woff2 "access plus 1 year"\n  ExpiresByType image/webp "access plus 1 year"\n  ExpiresDefault "access plus 0 seconds"\n</IfModule>`
-        }
-      };
-
-      const selected = configs[platform] || configs.netlify;
-      document.getElementById('cacheConfigFilename').textContent = selected.filename;
-      document.getElementById('cacheConfigContent').textContent = selected.content;
-    }
-
-    function copyCacheHeaderConfig() {
-      const code = document.getElementById('cacheConfigContent').textContent;
-      navigator.clipboard.writeText(code);
-      showToast(`Copied ${currentCachePlatform} cache configuration!`);
-    }
-
-    function downloadCacheConfig() {
-      const filename = document.getElementById('cacheConfigFilename').textContent || 'cache-headers.txt';
-      const code = document.getElementById('cacheConfigContent').textContent;
-      const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast(`Downloaded ${filename}!`);
-    }
-
-    // MCP Client Hub (100% Client-Side)
-    function loadMcpClient(client) {
-      currentMcpClient = client;
-      document.querySelectorAll('#panel-mcp .btn-secondary').forEach(b => b.classList.remove('active'));
-      const activeBtn = document.getElementById(`btnMcp${client.charAt(0).toUpperCase() + client.slice(1)}`);
-      if (activeBtn) activeBtn.classList.add('active');
-
-      const labels = {
-        claude: "claude_desktop_config.json",
-        cursor: "cursor-mcp-settings.json",
-        cline: "cline_mcp_settings.json",
-        windsurf: "mcp_config.json",
-        zed: "settings.json"
-      };
-
-      const configs = {
-        claude: JSON.stringify({ mcpServers: { cwv_engine: { command: "npx", args: ["-y", "cwv-speed-engine@latest", "audit"] } } }, null, 2),
-        cursor: JSON.stringify({ mcpServers: { cwv_speed: { url: "http://localhost:8080/sse" } } }, null, 2),
-        cline: JSON.stringify({ mcpServers: { cwv_speed: { command: "npx", args: ["-y", "cwv-speed-engine", "mcp"] } } }, null, 2),
-        windsurf: JSON.stringify({ mcp: { servers: [{ name: "cwv-speed", command: "cwv" }] } }, null, 2),
-        zed: JSON.stringify({ context_servers: ["cwv-speed-engine"] }, null, 2)
-      };
-
-      const labelEl = document.getElementById('mcpConfigLabel');
-      if (labelEl) labelEl.textContent = labels[client] || 'mcp-config.json';
-      document.getElementById('mcpConfigContent').textContent = configs[client] || configs.claude;
-    }
-
-    function copyMcpConfig() {
-      const code = document.getElementById('mcpConfigContent').textContent;
-      navigator.clipboard.writeText(code);
-      showToast(`Copied ${currentMcpClient} MCP configuration!`);
-    }
-
-    function downloadMcpConfig() {
-      const filename = document.getElementById('mcpConfigLabel').textContent || 'mcp-config.json';
-      const code = document.getElementById('mcpConfigContent').textContent;
-      const blob = new Blob([code], { type: 'application/json;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast(`Downloaded ${filename}!`);
-    }
-  </script>
-  <footer style="text-align: center; padding: 2rem 1rem; font-size: 0.8rem; color: var(--g-gray-600); border-top: 1px solid var(--g-border); margin-top: 2rem; background: var(--g-gray-50);">
-    <div style="margin-bottom: 0.4rem;">
-      Engineered by Neal Frazier Tech • NullAI (<a href="https://github.com/1nc0gn30/cwv-speed-engine" target="_blank" rel="noopener" style="color: var(--g-blue); text-decoration: none;">@1nc0gn30</a>) &middot; <a href="https://nullai.tech" target="_blank" rel="noopener" style="color: var(--g-blue); text-decoration: none;">NullAI Platform</a>
+  <footer class="studio-footer">
+    <div>
+      Engineered by Neal Frazier Tech (<a href="https://github.com/1nc0gn30/cwv-speed-engine" target="_blank" rel="noopener noreferrer">@1nc0gn30</a>) &bull; <a href="https://nullai.tech" target="_blank" rel="noopener noreferrer">NullAI Platform</a>
     </div>
-    <div style="font-size: 0.78rem; margin-bottom: 0.4rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;">
-      <span>100% Free &amp; Open Access</span>
-      <a href="https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X" target="_blank" rel="noopener noreferrer" style="background: #D4AF37; color: #08080B; padding: 3px 10px; border-radius: 6px; font-weight: 700; text-decoration: none;">☕ Buy Us a Coffee</a>
-      <a href="solana:GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK" style="background: #047857; color: #FFFFFF; padding: 3px 10px; border-radius: 6px; font-weight: 700; text-decoration: none;">◎ Solana Tip</a>
-      <code style="font-size: 0.74rem; opacity: 0.9;">GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK</code>
-    </div>
-    <div style="margin-top: 8px; display: flex; justify-content: center; gap: 14px; flex-wrap: wrap;">
-      <a href="/norfolk-web-performance.html" style="color: var(--g-blue); text-decoration: none;">Norfolk Studio</a>
-      <a href="/terms.html" style="color: var(--g-blue); text-decoration: none;">Terms</a>
-      <a href="/privacy.html" style="color: var(--g-blue); text-decoration: none;">Privacy</a>
-      <a href="/support.html" style="color: var(--g-blue); text-decoration: none;">Support</a>
+    <div style="margin-top:6px;display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
+      <a href="/norfolk-web-performance.html">Norfolk Studio</a>
+      <a href="/terms.html">Terms</a>
+      <a href="/privacy.html">Privacy</a>
+      <a href="/support.html">Support</a>
     </div>
   </footer>
 
+  <script src="/cwv-engine.js"></script>
   <script src="/sovereign_tutorial.js"></script>
   <script>
-    window.addEventListener("DOMContentLoaded", function() {
-      if (window.createSovereignTutorial) {
-        window.createSovereignTutorial({
-          toolId: "cwv-speed-engine",
-          toolName: "CWV Speed Engine",
-          tagline: "Boost website speed to a perfect 100/100 Lighthouse score!",
-          accentColor: "#22C55E",
-          steps: [{"icon": "\u26a1", "title": "Why Website Speed Matters", "desc": "Google ranks fast websites higher! If your site takes more than 2 seconds to load, half your visitors leave."}, {"icon": "\ud83c\udfce\ufe0f", "title": "Diagnose LCP, CLS & INP", "desc": "Find large uncompressed pictures, slow JavaScript, and layout shifts that slow down your pages."}, {"icon": "\ud83d\udee0\ufe0f", "title": "Instant Asset Optimization", "desc": "Compress images and bundle CSS/JS code on-the-fly to unlock blazing-fast load times."}]
+    (function () {
+      'use strict';
+      const E = window.CWVSpeedEngine;
+      let backendAvailable = false;
+      let currentCachePlatform = 'netlify';
+      let currentMcpClient = 'claude';
+      let latestBudgetJson = null;
+
+      const SAMPLE_HTML = [
+        '<!DOCTYPE html>',
+        '<html lang="en">',
+        '<head>',
+        '  <meta charset="UTF-8">',
+        '  <title>Sample Storefront</title>',
+        '  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700">',
+        '  <scr' + 'ipt src="https://cdn.example.com/analytics-heavy.js"></scr' + 'ipt>',
+        '  <scr' + 'ipt src="/assets/app-main.js"></scr' + 'ipt>',
+        '</head>',
+        '<body>',
+        '  <header>',
+        '    <nav><a href="/docs">Docs</a> <a href="/features">Features</a> <a href="/checkout">Checkout</a> <a href="/logout">Logout</a></nav>',
+        '    <h1>Storefront Performance Benchmark</h1>',
+        '  </header>',
+        '  <main>',
+        '    <img src="/assets/hero-banner.png" alt="Hero Banner">',
+        '    <section class="products">',
+        '      <img src="/assets/item-1.png" alt="Product 1">',
+        '      <img src="/assets/item-2.png" alt="Product 2">',
+        '      <img src="/assets/item-3.png" alt="Product 3">',
+        '    </section>',
+        '  </main>',
+        '</body>',
+        '</html>',
+      ].join('\n');
+
+      // Toast helper
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        clearTimeout(toastTimer);
+        el.textContent = msg;
+        el.classList.add('show');
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+      }
+
+      // Theme sync (?theme=, localStorage, prefers-color-scheme, toggle, Studio postMessage)
+      function applyTheme(mode, persist) {
+        const next = mode === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', next);
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) metaTheme.setAttribute('content', next === 'dark' ? '#08080B' : '#FAF8F3');
+        const btn = document.getElementById('themeToggleBtn');
+        if (btn) btn.textContent = next === 'dark' ? '☀ Light' : '☾ Dark';
+        if (persist) {
+          try { localStorage.setItem('cwv-speed-theme', next); } catch (_) {}
+        }
+      }
+
+      window.addEventListener('message', (ev) => {
+        if (ev && ev.data && (ev.data.type === 'zoth-theme' || ev.data.theme)) {
+          const t = ev.data.theme || ev.data.mode;
+          if (t === 'dark' || t === 'light') applyTheme(t, false);
+        }
+      });
+
+      function switchTab(tabId) {
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          const active = b.getAttribute('data-tab') === tabId;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        document.querySelectorAll('.tab-panel').forEach((p) => {
+          p.classList.toggle('active', p.id === 'panel-' + tabId);
         });
       }
-    });
-  </script>
 
+      function updateGauge(score, metrics) {
+        const clamped = Math.max(0, Math.min(100, Math.round(score || 0)));
+        document.getElementById('scoreValue').textContent = String(clamped);
+
+        const circle = document.getElementById('gaugeCircle');
+        circle.style.strokeDashoffset = String(377 - (clamped / 100) * 377);
+
+        const badge = document.getElementById('scoreRatingBadge');
+        if (clamped >= 90) {
+          circle.style.stroke = 'var(--good-dot)';
+          badge.style.background = 'var(--good-bg)';
+          badge.style.color = 'var(--good)';
+          badge.textContent = '✓ Good Rating';
+        } else if (clamped >= 50) {
+          circle.style.stroke = 'var(--warn-dot)';
+          badge.style.background = 'var(--warn-bg)';
+          badge.style.color = 'var(--warn)';
+          badge.textContent = '▲ Needs Improvement';
+        } else {
+          circle.style.stroke = 'var(--poor-dot)';
+          badge.style.background = 'var(--poor-bg)';
+          badge.style.color = 'var(--poor)';
+          badge.textContent = '✕ Poor Rating';
+        }
+
+        const mapping = [
+          ['lcp', 'valLCP', 'dotLCP'],
+          ['cls', 'valCLS', 'dotCLS'],
+          ['inp', 'valINP', 'dotINP'],
+          ['fcp', 'valFCP', 'dotFCP'],
+          ['ttfb', 'valTTFB', 'dotTTFB'],
+        ];
+        mapping.forEach(([key, valId, dotId]) => {
+          if (metrics && metrics[key]) {
+            const m = metrics[key];
+            document.getElementById(valId).textContent = String(m.value);
+            const rating = m.rating || E.rateMetric(key, m.value);
+            const dot = document.getElementById(dotId);
+            dot.setAttribute('data-rating', rating);
+            dot.setAttribute('title', key.toUpperCase() + ': ' + rating);
+          }
+        });
+      }
+
+      // Strictly DOM-constructed diagnostics (zero innerHTML — preserves literal <head>, <link>, etc.)
+      function renderDiagnostics(listEl, diagnostics) {
+        listEl.textContent = '';
+        (diagnostics || []).forEach((d) => {
+          const item = document.createElement('div');
+          item.className = 'diagnostic-item';
+
+          const badge = document.createElement('span');
+          const sev = String(d.severity || 'INFO').toUpperCase();
+          const cls = d.passed ? 'badge-pass' : sev === 'CRITICAL' ? 'badge-critical' : sev === 'WARNING' ? 'badge-warning' : 'badge-info';
+          badge.className = 'diag-badge ' + cls;
+          badge.textContent = sev;
+
+          const body = document.createElement('div');
+          const title = document.createElement('div');
+          title.className = 'diag-title';
+          title.textContent = d.title || '';
+
+          const desc = document.createElement('div');
+          desc.className = 'diag-desc';
+          desc.textContent = (d.description || '') + (d.impact ? ' (' + d.impact + ')' : '');
+
+          const rec = document.createElement('div');
+          rec.className = 'diag-rec';
+          rec.textContent = 'Fix: ' + (d.recommendation || '');
+
+          body.appendChild(title);
+          body.appendChild(desc);
+          body.appendChild(rec);
+          item.appendChild(badge);
+          item.appendChild(body);
+          listEl.appendChild(item);
+        });
+      }
+
+      async function runAudit(silent) {
+        const urlVal = document.getElementById('auditUrlInput').value.trim();
+        const htmlVal = document.getElementById('auditHtmlInput').value;
+        const device = document.getElementById('auditDeviceSelect').value || 'mobile';
+        const statusEl = document.getElementById('auditStatusMsg');
+        const listEl = document.getElementById('diagnosticList');
+
+        if (urlVal) {
+          if (!backendAvailable) {
+            statusEl.textContent = 'Live URL fetching requires local :8128 server; auditing pasted HTML locally instead.';
+          } else {
+            statusEl.textContent = 'Auditing ' + urlVal + ' [' + device + '] via SSRF-hardened :8128 API...';
+            try {
+              const resp = await fetch('/api/audit', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url: urlVal, device }),
+              });
+              const data = await resp.json();
+              if (!resp.ok) {
+                statusEl.textContent = 'Blocked / Error (' + resp.status + '): ' + (data.error || 'Target rejected');
+                showToast('URL audit blocked (' + resp.status + ')');
+                return;
+              }
+              updateGauge(data.score, data.metrics);
+              renderDiagnostics(listEl, data.diagnostics);
+              statusEl.textContent = 'Live audit complete [' + device + '] — Score: ' + data.score + '/100';
+              if (!silent) showToast('Live URL audit complete: ' + data.score + '/100');
+              return;
+            } catch (err) {
+              statusEl.textContent = 'Live API unreachable; running client-side HTML audit.';
+            }
+          }
+        }
+
+        const report = E.auditHtml(htmlVal || SAMPLE_HTML, device);
+        updateGauge(report.score, report.metrics);
+        renderDiagnostics(listEl, report.diagnostics);
+        statusEl.textContent = 'Client AST audit complete [' + device + '] — Score: ' + report.score + '/100';
+        if (!silent) showToast('Audit complete (' + device + '): ' + report.score + '/100');
+      }
+
+      function runTransform(silent) {
+        const html = document.getElementById('transformInputHtml').value;
+        const res = E.transformHtml(html, {
+          dimensions: document.getElementById('optDims').checked,
+          lazy_loading: document.getElementById('optLazy').checked,
+          font_preconnect: document.getElementById('optFont').checked,
+          defer_scripts: document.getElementById('optDefer').checked,
+          preload_hero: document.getElementById('optHero').checked,
+          critical_css: true,
+        });
+        document.getElementById('transformOutputHtml').value = res.optimized_html;
+        document.getElementById('diffCandidateInput').value = res.optimized_html;
+        const list = document.getElementById('transformChangesList');
+        list.textContent = '';
+        (res.changes.length ? res.changes : ['No changes needed; baseline rules already satisfied.']).forEach((c) => {
+          const li = document.createElement('li');
+          li.textContent = c;
+          list.appendChild(li);
+        });
+        if (!silent) showToast('HTML transformation complete (' + res.changes.length + ' passes)');
+      }
+
+      async function runDiff(silent) {
+        const baseline = document.getElementById('diffBaselineInput').value;
+        const candidate = document.getElementById('diffCandidateInput').value;
+        const device = document.getElementById('auditDeviceSelect').value || 'mobile';
+
+        let diff = null;
+        if (backendAvailable) {
+          try {
+            const resp = await fetch('/api/diff', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ baseline, candidate, device }),
+            });
+            if (resp.ok) diff = await resp.json();
+          } catch (_) {}
+        }
+        if (!diff) diff = E.compareHtmlDiff(baseline, candidate, device);
+
+        const deltaEl = document.getElementById('diffScoreDelta');
+        const sign = diff.score_delta > 0 ? '+' : '';
+        deltaEl.textContent = sign + diff.score_delta + ' pts';
+        deltaEl.style.color = diff.score_delta > 0 ? 'var(--good)' : diff.score_delta < 0 ? 'var(--poor)' : 'var(--text-primary)';
+        document.getElementById('diffSummaryText').textContent = diff.summary || '';
+
+        const grid = document.getElementById('diffDeltasGrid');
+        grid.textContent = '';
+        ['lcp', 'cls', 'inp', 'fcp', 'ttfb'].forEach((k) => {
+          const m = diff.metric_deltas && diff.metric_deltas[k];
+          if (!m) return;
+          const card = document.createElement('div');
+          card.className = 'metric-card';
+          const t = document.createElement('span');
+          t.className = 'metric-title';
+          t.textContent = k.toUpperCase() + ' Delta';
+          const v = document.createElement('div');
+          v.className = 'metric-value';
+          const dSign = m.delta > 0 ? '+' : '';
+          v.textContent = dSign + m.delta + (m.unit || '');
+          v.style.color = m.delta < 0 ? 'var(--good)' : m.delta > 0 ? 'var(--poor)' : 'var(--text-primary)';
+          const sub = document.createElement('span');
+          sub.className = 'metric-target';
+          sub.textContent = m.baseline + (m.unit || '') + ' → ' + m.candidate + (m.unit || '');
+          card.appendChild(t);
+          card.appendChild(v);
+          card.appendChild(sub);
+          grid.appendChild(card);
+        });
+        if (!silent) showToast('Performance diff computed (' + sign + diff.score_delta + ' pts)');
+      }
+
+      async function runSpeculation(silent) {
+        const html = document.getElementById('specHtmlInput').value;
+        const baseUrl = document.getElementById('specBaseUrl').value.trim() || 'https://example.com';
+        const aggressiveness = document.getElementById('specAggressiveness').value || 'balanced';
+
+        const localPlan = E.generateSpeculationRules(html, baseUrl, aggressiveness);
+        document.getElementById('specOutputPre').textContent = localPlan.script_tag;
+        document.getElementById('specStatsLabel').textContent =
+          localPlan.prerender_urls.length + ' prerender · ' + localPlan.prefetch_urls.length + ' prefetch · ' + localPlan.excluded_urls.length + ' guarded';
+        const hintsLines = []
+          .concat(localPlan.early_hints.length ? localPlan.early_hints : ['# No Early Hints generated'])
+          .concat(['', '# Excluded side-effect paths:'])
+          .concat(localPlan.excluded_urls.length ? localPlan.excluded_urls.map((u) => 'BLOCKED: ' + u) : ['(none)']);
+        document.getElementById('specHintsPre').textContent = hintsLines.join('\n');
+        if (!silent) showToast('Speculation Rules synthesized');
+      }
+
+      function runBudget(silent) {
+        const html = document.getElementById('auditHtmlInput').value || SAMPLE_HTML;
+        const scriptBudget = Number(document.getElementById('budgetScriptKb').value) || 170;
+        const totalBudget = Number(document.getElementById('budgetTotalKb').value) || 650;
+        const report = E.auditPerformanceBudget(html, { script: scriptBudget, total: totalBudget });
+        latestBudgetJson = report.lighthouse_budget_json;
+
+        const wrap = document.getElementById('budgetTableWrap');
+        wrap.textContent = '';
+        const tbl = document.createElement('table');
+        tbl.className = 'cwv-table';
+        const thead = document.createElement('thead');
+        const htr = document.createElement('tr');
+        ['Resource', 'Est. KB', 'Budget KB', 'Status'].forEach((h) => {
+          const th = document.createElement('th');
+          th.textContent = h;
+          htr.appendChild(th);
+        });
+        thead.appendChild(htr);
+        tbl.appendChild(thead);
+
+        const tbody = document.createElement('tbody');
+        report.checks.forEach((c) => {
+          const tr = document.createElement('tr');
+          [c.resourceType, c.actualKb + ' KB', c.budgetKb + ' KB', c.status].forEach((val, idx) => {
+            const td = document.createElement('td');
+            td.textContent = val;
+            if (idx === 3) {
+              td.style.fontWeight = '800';
+              td.style.color = c.status === 'PASS' ? 'var(--good)' : 'var(--poor)';
+            }
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+        tbl.appendChild(tbody);
+        wrap.appendChild(tbl);
+
+        const loafEl = document.getElementById('loafRisksList');
+        loafEl.textContent = '';
+        if (report.loaf_risks.length === 0) {
+          const ok = document.createElement('div');
+          ok.className = 'diagnostic-item';
+          ok.textContent = 'No synchronous LoAF main-thread blockers detected.';
+          loafEl.appendChild(ok);
+        } else {
+          report.loaf_risks.forEach((r) => {
+            const row = document.createElement('div');
+            row.className = 'diagnostic-item';
+            const b = document.createElement('span');
+            b.className = 'diag-badge badge-warning';
+            b.textContent = '~' + r.estimatedBlockingMs + 'ms';
+            const txt = document.createElement('div');
+            const t = document.createElement('div');
+            t.className = 'diag-title';
+            t.textContent = r.script;
+            const d = document.createElement('div');
+            d.className = 'diag-desc';
+            d.textContent = r.reason;
+            txt.appendChild(t);
+            txt.appendChild(d);
+            row.appendChild(b);
+            row.appendChild(txt);
+            loafEl.appendChild(row);
+          });
+        }
+
+        const netGrid = document.getElementById('budgetNetworkGrid');
+        netGrid.textContent = '';
+        report.networks.forEach((n) => {
+          const card = document.createElement('div');
+          card.className = 'metric-card';
+          const lbl = document.createElement('span');
+          lbl.className = 'metric-title';
+          lbl.textContent = n.profile.split(' ')[0] + ' ' + n.profile.split(' ')[1];
+          const val = document.createElement('div');
+          val.className = 'metric-value';
+          val.textContent = n.downloadMs + 'ms';
+          const sub = document.createElement('span');
+          sub.className = 'metric-target';
+          sub.textContent = n.profile;
+          card.appendChild(lbl);
+          card.appendChild(val);
+          card.appendChild(sub);
+          netGrid.appendChild(card);
+        });
+
+        document.getElementById('budgetJsonPre').textContent = JSON.stringify(report.lighthouse_budget_json, null, 2);
+        if (!silent) showToast('Budget audit complete (' + report.total_kb + ' KB total)');
+      }
+
+      function generatePwa(silent) {
+        const res = E.generatePwa({
+          name: document.getElementById('pwaName').value,
+          short_name: document.getElementById('pwaShortName').value,
+          theme_color: document.getElementById('pwaThemeColor').value,
+          background_color: document.getElementById('pwaBgColor').value,
+          strategy: document.getElementById('pwaStrategy').value,
+        });
+        document.getElementById('pwaManifestPreview').value = res.manifest_json;
+        document.getElementById('pwaSwPreview').value = res.service_worker;
+        if (!silent) showToast('PWA suite generated (' + res.strategy + ')');
+        return res;
+      }
+
+      function triggerDownloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      async function downloadZipBundle(bundleType) {
+        const pwaCfg = {
+          name: document.getElementById('pwaName').value,
+          short_name: document.getElementById('pwaShortName').value,
+          theme_color: document.getElementById('pwaThemeColor').value,
+          background_color: document.getElementById('pwaBgColor').value,
+          strategy: document.getElementById('pwaStrategy').value,
+          html: document.getElementById('auditHtmlInput').value || SAMPLE_HTML,
+          base_url: document.getElementById('specBaseUrl').value || 'https://example.com',
+          aggressiveness: document.getElementById('specAggressiveness').value || 'balanced',
+        };
+        if (backendAvailable) {
+          try {
+            const resp = await fetch('/api/export-zip', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ bundle_type: bundleType, data: pwaCfg }),
+            });
+            if (resp.ok) {
+              const blob = await resp.blob();
+              triggerDownloadBlob(blob, 'cwv-speed-' + bundleType + '-bundle.zip');
+              showToast('Downloaded ' + bundleType + ' ZIP archive');
+              return;
+            }
+          } catch (_) {}
+        }
+
+        // Pure client-side real ZIP archive fallback (never .txt!)
+        const pwa = E.generatePwa(pwaCfg);
+        const files = {
+          'site.webmanifest': pwa.manifest_json,
+          'sw.js': pwa.service_worker,
+          'offline.html': pwa.offline_html,
+        };
+        if (bundleType === 'cwv_kit') {
+          const spec = E.generateSpeculationRules(pwaCfg.html, pwaCfg.base_url, pwaCfg.aggressiveness);
+          const bud = E.auditPerformanceBudget(pwaCfg.html);
+          files['speculation-rules.html'] = spec.script_tag;
+          files['budget.json'] = JSON.stringify(bud.lighthouse_budget_json, null, 2);
+          files['_headers'] = document.getElementById('cacheConfigContent').textContent;
+        }
+        const zipBytes = E.createStoredZip(files);
+        triggerDownloadBlob(new Blob([zipBytes], { type: 'application/zip' }), 'cwv-speed-' + bundleType + '-bundle.zip');
+        showToast('Downloaded real ' + bundleType + ' .zip archive');
+      }
+
+      function updateSocialPreviews() {
+        const title = document.getElementById('ogTitleInput').value;
+        const desc = document.getElementById('ogDescInput').value;
+        const url = document.getElementById('ogUrlInput').value;
+        const safeImg = E.sanitizeImageUrl(document.getElementById('ogImageInput').value);
+
+        document.getElementById('serpPreviewTitle').textContent = title;
+        document.getElementById('serpPreviewDesc').textContent = desc;
+        document.getElementById('twitterTitlePreview').textContent = title;
+        document.getElementById('twitterDescPreview').textContent = desc;
+        try {
+          const parsed = new URL(url);
+          document.getElementById('serpCiteUrl').textContent = parsed.hostname + parsed.pathname;
+          document.getElementById('twitterDomainPreview').textContent = parsed.hostname;
+        } catch (_) {}
+
+        const imgEl = document.getElementById('twitterImgEl');
+        if (imgEl.getAttribute('src') !== safeImg) imgEl.setAttribute('src', safeImg);
+      }
+
+      function loadCacheConfig(plat) {
+        currentCachePlatform = plat;
+        document.querySelectorAll('#cachePlatGroup button').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-plat') === plat);
+        });
+        const map = {
+          netlify: {
+            filename: '_headers',
+            content: '/*\n  Cache-Control: public, max-age=0, must-revalidate\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: SAMEORIGIN\n  Referrer-Policy: strict-origin-when-cross-origin\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n/sw.js\n  Cache-Control: public, max-age=0, must-revalidate',
+          },
+          vercel: {
+            filename: 'vercel.json',
+            content: JSON.stringify({ headers: [{ source: '/(.*)\\.(css|js|woff2|webp|avif)', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] }] }, null, 2),
+          },
+          nginx: {
+            filename: 'nginx.conf',
+            content: 'location ~* \\.(?:css|js|woff2|avif|webp|png|svg)$ {\n  expires 1y;\n  add_header Cache-Control "public, max-age=31536000, immutable";\n  access_log off;\n}',
+          },
+          cloudflare: {
+            filename: '_headers',
+            content: '/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n/sw.js\n  Cache-Control: public, max-age=0, must-revalidate',
+          },
+          nextjs: {
+            filename: 'next.config.js',
+            content: "module.exports = {\n  async headers() {\n    return [{ source: '/_next/static/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] }];\n  },\n};",
+          },
+          apache: {
+            filename: '.htaccess',
+            content: '<IfModule mod_headers.c>\n  <FilesMatch "\\.(js|css|woff2|webp|avif)$">\n    Header set Cache-Control "public, max-age=31536000, immutable"\n  </FilesMatch>\n</IfModule>',
+          },
+        };
+        const chosen = map[plat] || map.netlify;
+        document.getElementById('cacheConfigFilename').textContent = chosen.filename;
+        document.getElementById('cacheConfigContent').textContent = chosen.content;
+      }
+
+      function loadMcpClient(client) {
+        currentMcpClient = client;
+        document.querySelectorAll('#mcpClientGroup button').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-client') === client);
+        });
+        const labels = {
+          claude: 'claude_desktop_config.json',
+          cursor: 'cursor-mcp.json',
+          cline: 'cline_mcp_settings.json',
+          windsurf: 'mcp_config.json',
+          zed: 'settings.json',
+        };
+        const toolNames = E.REAL_MCP_TOOLS.map((t) => t.name);
+        const configs = {
+          claude: { mcpServers: { 'cwv-speed-engine': { command: 'cwv-speed-engine', args: ['mcp'] } } },
+          cursor: { mcpServers: { 'cwv-speed-engine': { command: 'cwv-speed-engine', args: ['mcp'] } } },
+          cline: { mcpServers: { 'cwv-speed-engine': { command: 'cwv-speed-engine', args: ['mcp'], disabled: false, autoApprove: toolNames } } },
+          windsurf: { mcpServers: { 'cwv-speed-engine': { command: 'cwv-speed-engine', args: ['mcp'] } } },
+          zed: { context_servers: { 'cwv-speed-engine': { command: { path: 'cwv-speed-engine', args: ['mcp'] } } } },
+        };
+        document.getElementById('mcpConfigLabel').textContent = labels[client] || 'mcp-config.json';
+        document.getElementById('mcpConfigContent').textContent = JSON.stringify(configs[client] || configs.claude, null, 2);
+      }
+
+      function renderMcpToolsList() {
+        const container = document.getElementById('mcpToolsList');
+        container.textContent = '';
+        E.REAL_MCP_TOOLS.forEach((tool) => {
+          const item = document.createElement('div');
+          item.className = 'diagnostic-item';
+          const badge = document.createElement('span');
+          badge.className = 'diag-badge badge-info';
+          badge.textContent = 'MCP';
+          const body = document.createElement('div');
+          const title = document.createElement('div');
+          title.className = 'diag-title';
+          title.textContent = tool.signature;
+          const desc = document.createElement('div');
+          desc.className = 'diag-desc';
+          desc.textContent = tool.desc;
+          body.appendChild(title);
+          body.appendChild(desc);
+          item.appendChild(badge);
+          item.appendChild(body);
+          container.appendChild(item);
+        });
+      }
+
+      async function probeBackend() {
+        try {
+          const resp = await fetch('/api/health', { method: 'GET' });
+          if (resp.ok) {
+            const data = await resp.json();
+            backendAvailable = true;
+            document.getElementById('engineStatusText').textContent = 'API v' + (data.version || E.VERSION) + ' Active';
+          }
+        } catch (_) {
+          backendAvailable = false;
+          document.getElementById('engineStatusText').textContent = 'Client Engine Active';
+        }
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        applyTheme(document.documentElement.getAttribute('data-theme') || 'light', false);
+
+        document.getElementById('auditHtmlInput').value = SAMPLE_HTML;
+        document.getElementById('transformInputHtml').value = SAMPLE_HTML;
+        document.getElementById('diffBaselineInput').value = SAMPLE_HTML;
+        document.getElementById('specHtmlInput').value = SAMPLE_HTML;
+
+        // Wire events
+        document.getElementById('themeToggleBtn').addEventListener('click', () => {
+          const curr = document.documentElement.getAttribute('data-theme');
+          applyTheme(curr === 'dark' ? 'light' : 'dark', true);
+        });
+        document.getElementById('solanaTipLink').addEventListener('click', () => {
+          if (navigator.clipboard) {
+            navigator.clipboard.writeText('GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK').catch(() => {});
+            showToast('Copied Solana address GG2eQb...dXoK');
+          }
+        });
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+        });
+        document.getElementById('quickAuditBtn').addEventListener('click', () => { switchTab('auditor'); runAudit(false); });
+        document.getElementById('runAuditBtn').addEventListener('click', () => runAudit(false));
+        document.getElementById('auditDeviceSelect').addEventListener('change', () => runAudit(false));
+        document.getElementById('loadSampleBtn').addEventListener('click', () => {
+          document.getElementById('auditUrlInput').value = '';
+          document.getElementById('auditHtmlInput').value = SAMPLE_HTML;
+          runAudit(false);
+        });
+        document.getElementById('exportCwvKitBtn').addEventListener('click', () => downloadZipBundle('cwv_kit'));
+
+        document.getElementById('runTransformBtn').addEventListener('click', () => runTransform(false));
+        document.getElementById('copyOptBtn').addEventListener('click', () => {
+          navigator.clipboard?.writeText(document.getElementById('transformOutputHtml').value);
+          showToast('Copied optimized HTML');
+        });
+        document.getElementById('dlOptBtn').addEventListener('click', () => {
+          triggerDownloadBlob(new Blob([document.getElementById('transformOutputHtml').value], { type: 'text/html;charset=utf-8' }), 'index.optimized.html');
+          showToast('Downloaded index.optimized.html');
+        });
+
+        document.getElementById('runDiffBtn').addEventListener('click', () => runDiff(false));
+        document.getElementById('runSpecBtn').addEventListener('click', () => runSpeculation(false));
+        document.getElementById('copySpecBtn').addEventListener('click', () => {
+          navigator.clipboard?.writeText(document.getElementById('specOutputPre').textContent);
+          showToast('Copied Speculation Rules');
+        });
+
+        document.getElementById('runBudgetBtn').addEventListener('click', () => runBudget(false));
+        document.getElementById('dlBudgetJsonBtn').addEventListener('click', () => {
+          const text = JSON.stringify(latestBudgetJson || [], null, 2);
+          triggerDownloadBlob(new Blob([text], { type: 'application/json;charset=utf-8' }), 'budget.json');
+          showToast('Downloaded budget.json');
+        });
+
+        document.getElementById('genPwaBtn').addEventListener('click', () => generatePwa(false));
+        document.getElementById('pwaStrategy').addEventListener('change', () => generatePwa(false));
+        document.getElementById('dlPwaZipBtn').addEventListener('click', () => downloadZipBundle('pwa'));
+
+        ['ogTitleInput', 'ogDescInput', 'ogUrlInput', 'ogImageInput'].forEach((id) => {
+          document.getElementById(id).addEventListener('input', updateSocialPreviews);
+        });
+        document.getElementById('copyOgBtn').addEventListener('click', () => {
+          const t = E.escapeHtml(document.getElementById('ogTitleInput').value);
+          const d = E.escapeHtml(document.getElementById('ogDescInput').value);
+          const u = E.escapeHtml(document.getElementById('ogUrlInput').value);
+          const im = E.escapeHtml(E.sanitizeImageUrl(document.getElementById('ogImageInput').value));
+          const snippet = [
+            '<meta property="og:title" content="' + t + '">',
+            '<meta property="og:description" content="' + d + '">',
+            '<meta property="og:url" content="' + u + '">',
+            '<meta property="og:image" content="' + im + '">',
+            '<meta name="twitter:card" content="summary_large_image">',
+            '<meta name="twitter:title" content="' + t + '">',
+            '<meta name="twitter:description" content="' + d + '">',
+            '<meta name="twitter:image" content="' + im + '">',
+          ].join('\n');
+          navigator.clipboard?.writeText(snippet);
+          showToast('Copied escaped OpenGraph meta tags');
+        });
+
+        document.querySelectorAll('#cachePlatGroup button').forEach((btn) => {
+          btn.addEventListener('click', () => loadCacheConfig(btn.getAttribute('data-plat')));
+        });
+        document.getElementById('copyCacheBtn').addEventListener('click', () => {
+          navigator.clipboard?.writeText(document.getElementById('cacheConfigContent').textContent);
+          showToast('Copied ' + currentCachePlatform + ' cache headers');
+        });
+        document.getElementById('dlCacheBtn').addEventListener('click', () => {
+          const fn = document.getElementById('cacheConfigFilename').textContent || '_headers';
+          triggerDownloadBlob(new Blob([document.getElementById('cacheConfigContent').textContent], { type: 'text/plain;charset=utf-8' }), fn);
+          showToast('Downloaded ' + fn);
+        });
+
+        document.querySelectorAll('#mcpClientGroup button').forEach((btn) => {
+          btn.addEventListener('click', () => loadMcpClient(btn.getAttribute('data-client')));
+        });
+        document.getElementById('copyMcpBtn').addEventListener('click', () => {
+          navigator.clipboard?.writeText(document.getElementById('mcpConfigContent').textContent);
+          showToast('Copied ' + currentMcpClient + ' MCP config');
+        });
+        document.getElementById('dlMcpBtn').addEventListener('click', () => {
+          const fn = document.getElementById('mcpConfigLabel').textContent || 'mcp-config.json';
+          triggerDownloadBlob(new Blob([document.getElementById('mcpConfigContent').textContent], { type: 'application/json;charset=utf-8' }), fn);
+          showToast('Downloaded ' + fn);
+        });
+
+        // Initial deterministic renders
+        loadCacheConfig('netlify');
+        loadMcpClient('claude');
+        renderMcpToolsList();
+        generatePwa(true);
+        updateSocialPreviews();
+        runTransform(true);
+        runAudit(true);
+        runDiff(true);
+        runSpeculation(true);
+        runBudget(true);
+        probeBackend();
+
+        if (window.createSovereignTutorial) {
+          window.createSovereignTutorial({
+            toolId: 'cwv-speed-engine',
+            toolName: 'CWV Speed Engine v2.6.0',
+            tagline: 'Core Web Vitals Diagnostics, AST Transformer & 8-Tool MCP Hub',
+            steps: [
+              { icon: '⚡', title: 'Audit HTML or Public URLs', desc: 'Inspect LCP, CLS, INP, FCP, and TTFB across mobile and desktop profiles.' },
+              { icon: '⚙', title: 'Transform & Diff', desc: 'Defer <head> scripts, add CLS dimensions, and measure exact score deltas.' },
+              { icon: '📦', title: 'Export Production Kit', desc: 'Download budget.json, Speculation Rules, edge cache headers, and PWA .zip bundles.' },
+            ],
+          });
+        }
+      });
+    })();
+  </script>
 </body>
 </html>

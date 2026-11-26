@@ -22,6 +22,8 @@ import urllib.request
 from html.parser import HTMLParser
 from typing import Any, Dict, List, Optional, Tuple, Union
 
+from .url_guard import SSRFBlockedError, safe_fetch_url
+
 
 VOID_TAGS = {
     "area", "base", "br", "col", "embed", "hr", "img", "input",
@@ -165,59 +167,39 @@ class PerformanceAuditor:
 
     def _load_source(self, source: str) -> None:
         stripped = source.strip()
-        if stripped.startswith("http://") or stripped.startswith("https://"):
+        lower = stripped.lower()
+        if lower.startswith(("http://", "https://")):
             self.is_url = True
             self.fetched_url = stripped
             self._fetch_url(stripped)
-        elif stripped.startswith("file://"):
-            parsed = urllib.parse.urlparse(stripped)
-            file_path = urllib.request.url2pathname(parsed.path)
-            with open(file_path, "r", encoding="utf-8", errors="replace") as f:
-                self.html_str = f.read()
+        elif re.match(r"^[a-z][a-z0-9+.-]*:", lower) and not lower.startswith("<!"):
+            # Explicitly block file://, ftp://, gopher://, data:, javascript:, etc.
+            scheme = lower.split(":", 1)[0]
+            raise SSRFBlockedError(
+                f"Disallowed URL scheme '{scheme}:'. Only http:// and https:// URLs or raw HTML strings are permitted.",
+                status_code=400,
+                reason="disallowed_scheme",
+            )
         else:
             self.html_str = source
 
     def _fetch_url(self, url: str) -> None:
-        req = urllib.request.Request(
-            url,
-            headers={
-                "User-Agent": "CWV-Speed-Engine/1.0 (+https://github.com/cwv-speed-engine)",
-                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-                "Accept-Encoding": "gzip, deflate, br",
-            },
-        )
+        headers = {
+            "User-Agent": "CWV-Speed-Engine/2.6.0 (+https://github.com/1nc0gn30/cwv-speed-engine)",
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Encoding": "gzip, deflate",
+        }
         try:
-            with urllib.request.urlopen(req, timeout=12) as response:
-                # Capture headers if not explicitly supplied
-                if not self.headers:
-                    resp_headers = getattr(response, "headers", {})
-                    if hasattr(resp_headers, "items"):
-                        self.headers = {k.lower(): v for k, v in resp_headers.items()}
-                    elif isinstance(resp_headers, dict):
-                        self.headers = {k.lower(): v for k, v in resp_headers.items()}
-                raw_bytes = response.read()
-
-                # Handle gzip / deflate / plain text
-                content_encoding = self.headers.get("content-encoding", "").lower()
-                if "gzip" in content_encoding:
-                    import gzip
-                    try:
-                        raw_bytes = gzip.decompress(raw_bytes)
-                    except Exception:
-                        pass
-                elif "deflate" in content_encoding:
-                    import zlib
-                    try:
-                        raw_bytes = zlib.decompress(raw_bytes)
-                    except Exception:
-                        pass
-
-                # Detect charset
-                resp_headers = getattr(response, "headers", None)
-                charset = "utf-8"
-                if resp_headers is not None and hasattr(resp_headers, "get_content_charset"):
-                    charset = resp_headers.get_content_charset() or "utf-8"
-                self.html_str = raw_bytes.decode(charset, errors="replace")
+            raw_bytes, resp_headers, _ttfb_ms, _final_url = safe_fetch_url(url, headers=headers, timeout=5.0)
+            if not self.headers:
+                self.headers = dict(resp_headers)
+            charset = "utf-8"
+            content_type = resp_headers.get("content-type", "")
+            if "charset=" in content_type.lower():
+                charset = content_type.lower().split("charset=", 1)[-1].split(";", 1)[0].strip() or "utf-8"
+            self.html_str = raw_bytes.decode(charset, errors="replace")
+        except SSRFBlockedError:
+            raise
         except Exception as e:
             # Fallback to empty html with critical fetch error finding
             self.html_str = f"<!-- Fetch error: {str(e)} -->"

@@ -375,11 +375,23 @@ class TestLiveHttpServer:
             assert "site.webmanifest" in zf.namelist()
 
     def test_options_cors_preflight(self):
+        # Trusted local Studio origin (:3000) succeeds with exact Origin echo (never wildcard *)
         req = urllib.request.Request(
             f"{self.base_url}/api/audit",
-            headers={"Origin": "https://example.com"},
+            headers={"Origin": "http://127.0.0.1:3000"},
             method="OPTIONS",
         )
         with urllib.request.urlopen(req, timeout=5) as response:
             assert response.status == 204
-            assert response.headers.get("Access-Control-Allow-Origin") == "*"
+            assert response.headers.get("Access-Control-Allow-Origin") == "http://127.0.0.1:3000"
+            assert response.headers.get("Vary") == "Origin"
+
+        # Untrusted external origin is blocked with 403
+        evil_req = urllib.request.Request(
+            f"{self.base_url}/api/audit",
+            headers={"Origin": "https://evil.example.invalid"},
+            method="OPTIONS",
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc_info:
+            urllib.request.urlopen(evil_req, timeout=5)
+        assert exc_info.value.code == 403

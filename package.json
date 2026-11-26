@@ -1,6 +1,6 @@
 {
   "name": "cwv-speed-engine",
-  "version": "2.0.0",
+  "version": "2.6.0",
   "description": "Zero-Dependency Core Web Vitals Speed Engine, Speculation Rules, PWA & LoAF Profiler — Desktop Workstation",
   "main": "electron/main.cjs",
   "bin": {

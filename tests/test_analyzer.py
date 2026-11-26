@@ -162,21 +162,16 @@ def test_headers_caching_and_compression():
 
 
 def test_audit_url_fetching():
-    """Test auditing via mocked HTTP request."""
-    mock_headers = MagicMock()
-    mock_headers.items.return_value = [
-        ("content-type", "text/html; charset=utf-8"),
-        ("content-encoding", "gzip"),
-        ("cache-control", "public, max-age=3600"),
-    ]
-    mock_headers.get_content_charset.return_value = "utf-8"
-
-    mock_response = MagicMock()
-    mock_response.read.return_value = OPTIMAL_HTML.encode("utf-8")
-    mock_response.headers = mock_headers
-    mock_response.__enter__.return_value = mock_response
-
-    with patch("urllib.request.urlopen", return_value=mock_response):
+    """Test auditing via mocked safe HTTP fetch."""
+    mock_headers = {
+        "content-type": "text/html; charset=utf-8",
+        "content-encoding": "gzip",
+        "cache-control": "public, max-age=3600",
+    }
+    with patch(
+        "cwv_speed_engine.analyzer.safe_fetch_url",
+        return_value=(OPTIMAL_HTML.encode("utf-8"), mock_headers, 42.0, "https://example.com/speed-test"),
+    ):
         report = audit_core_web_vitals("https://example.com/speed-test")
         assert report["url"] == "https://example.com/speed-test"
         assert report["score"] > 80
@@ -184,7 +179,7 @@ def test_audit_url_fetching():
 
 def test_audit_network_fetch_failure():
     """Test auditor behavior when network request raises an exception."""
-    with patch("urllib.request.urlopen", side_effect=Exception("Connection refused")):
+    with patch("cwv_speed_engine.analyzer.safe_fetch_url", side_effect=OSError("Connection refused")):
         report = audit_core_web_vitals("https://down-site.example.com")
         assert report["summary"]["critical"] >= 1
         finding_ids = [f["id"] for f in report["findings"]]
