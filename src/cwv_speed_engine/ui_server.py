@@ -1,5 +1,5 @@
 """
-CWV Speed Studio UI Server (v2.6.0) for cwv-speed-engine.
+CWV Speed Studio UI Server (v2.7.0) for cwv-speed-engine.
 Zero-dependency, SSRF-hardened ThreadingHTTPServer providing loopback REST APIs
 and interactive dual-theme web interface for Core Web Vitals auditing, automated
 HTML transformation, PWA generation, caching headers, W3C Speculation Rules,
@@ -39,7 +39,7 @@ from .url_guard import SSRFBlockedError, safe_fetch_url
 
 logger = logging.getLogger("cwv_speed_engine.ui_server")
 
-VERSION = "2.6.0"
+VERSION = "2.7.0"
 SERVER_START_TIME = time.time()
 MAX_BODY_BYTES = 1_048_576  # 1 MiB strict POST cap
 ALLOWED_BUNDLE_TYPES = frozenset({"pwa", "optimized_html", "starter", "cwv_kit"})
@@ -250,10 +250,10 @@ def audit_url(url: str, device: str = "mobile", timeout: int = 5) -> Dict[str, A
     headers = {
         "User-Agent": (
             "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 "
-            "(KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36 CWVSpeedStudio/2.6.0"
+            "(KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36 CWVSpeedStudio/2.7.0"
             if str(device).lower() == "mobile"
             else "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
-            "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 CWVSpeedStudio/2.6.0"
+            "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 CWVSpeedStudio/2.7.0"
         ),
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         "Accept-Encoding": "gzip, deflate",

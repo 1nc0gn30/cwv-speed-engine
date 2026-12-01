@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CWV Speed Engine v2.6.0 Standalone Production Server on Port 8128.
+"""CWV Speed Engine v2.7.0 Standalone Production Server on Port 8128.
 
 Provides hardened loopback REST API endpoints:
   - /health, /api/health, /api/platform, /api/tools
@@ -19,7 +19,7 @@ and serves the dual-theme CWV Speed Studio from public/.
 import sys
 from pathlib import Path
 
-__version__ = "2.6.0"
+__version__ = "2.7.0"
 
 ROOT_DIR = Path(__file__).resolve().parent
 SRC_DIR = ROOT_DIR / "src"
@@ -32,7 +32,7 @@ from cwv_speed_engine.ui_server import start_ui_server
 
 if __name__ == "__main__":
     import argparse
-    parser = argparse.ArgumentParser(description="CWV Speed Engine v2.6.0 Standalone Workstation")
+    parser = argparse.ArgumentParser(description="CWV Speed Engine v2.7.0 Standalone Workstation")
     parser.add_argument("--port", type=int, default=8128, help="Port to listen on (default: 8128)")
     parser.add_argument("--host", default="127.0.0.1", help="Host interface (default: 127.0.0.1)")
     args = parser.parse_args()

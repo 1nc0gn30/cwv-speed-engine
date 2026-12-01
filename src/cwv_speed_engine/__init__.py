@@ -64,7 +64,7 @@ from cwv_speed_engine.budget_simulator import (
     render_ascii_budget_report,
 )
 
-__version__ = "2.6.0"
+__version__ = "2.7.0"
 __author__ = "Neal Frazier Tech (@1nc0gn30)"
 __license__ = "MIT"
 

@@ -185,7 +185,7 @@ class PerformanceAuditor:
 
     def _fetch_url(self, url: str) -> None:
         headers = {
-            "User-Agent": "CWV-Speed-Engine/2.6.0 (+https://github.com/1nc0gn30/cwv-speed-engine)",
+            "User-Agent": "CWV-Speed-Engine/2.7.0 (+https://github.com/1nc0gn30/cwv-speed-engine)",
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
             "Accept-Encoding": "gzip, deflate",
         }

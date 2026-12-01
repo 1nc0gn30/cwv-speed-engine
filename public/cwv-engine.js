@@ -1,5 +1,5 @@
 /**
- * CWV Speed Engine v2.6.0 — Pure Client-Side Core Web Vitals Analysis,
+ * CWV Speed Engine v2.7.0 — Pure Client-Side Core Web Vitals Analysis,
  * HTML AST Transformer, Diff Comparator, Speculation Rules, Budget & LoAF Simulator,
  * Strategy-Accurate PWA Builder, and Uncompressed ZIP Archive Compiler.
  *
@@ -14,7 +14,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const VERSION = '2.6.0';
+  const VERSION = '2.7.0';
 
   const REAL_MCP_TOOLS = [
     { name: 'cwv_audit_site', signature: 'cwv_audit_site(target, device, min_score)', desc: 'Audit a validated public URL or HTML document for LCP, CLS, INP, FCP, TTFB, and TBT.' },
@@ -806,6 +806,49 @@ ${fetchHandler}
     return out;
   }
 
+  function mdCell(s) {
+    return String(s == null ? '' : s).replace(/[\r\n]+/g, ' ').replace(/\|/g, '/').slice(0, 220).trim();
+  }
+
+  function generateAuditReport(audit, opts) {
+    const o = Object.assign({ source: 'pasted HTML', url: '' }, opts || {});
+    if (!audit || typeof audit !== 'object' || typeof audit.score !== 'number'
+        || !audit.metrics || typeof audit.metrics !== 'object') {
+      return { isValid: false, error: 'generateAuditReport requires an auditHtml() result with score + metrics' };
+    }
+    const lines = [];
+    lines.push('# CWV Speed Audit Report');
+    lines.push('');
+    lines.push(`Source: ${mdCell(o.url || o.source)} · Device: ${mdCell(audit.device || 'mobile')} · Engine v${VERSION}`);
+    lines.push('');
+    lines.push(`**Score: ${audit.score}/100 — ${mdCell(audit.rating || 'UNRATED')}**`);
+    lines.push('');
+    lines.push('| Metric | Value | Rating | Target |');
+    lines.push('| --- | --- | --- | --- |');
+    for (const key of ['lcp', 'cls', 'inp', 'fcp', 'ttfb']) {
+      const m = audit.metrics[key] || {};
+      const val = (m.value !== undefined && m.value !== null) ? `${m.value}${m.unit || ''}` : 'n/a';
+      lines.push(`| ${key.toUpperCase()} | ${mdCell(val)} | ${mdCell(m.rating || '—')} | ${mdCell(m.target || '—')} |`);
+    }
+    lines.push('');
+    const diags = Array.isArray(audit.diagnostics) ? audit.diagnostics : [];
+    lines.push(`## Diagnostics (${diags.length})`);
+    lines.push('');
+    diags.forEach((d, i) => {
+      lines.push(`### ${i + 1}. [${mdCell(d.severity || 'INFO')}] ${mdCell(d.title || d.check || 'finding')}`);
+      if (d.description) lines.push(mdCell(d.description));
+      if (d.impact) lines.push(`Impact: ${mdCell(d.impact)}`);
+      if (d.recommendation) lines.push(`Fix: ${mdCell(d.recommendation)}`);
+      lines.push('');
+    });
+    const s = audit.summary || {};
+    lines.push(`Summary: ${s.passed || 0} passed · ${s.critical || 0} critical · ${s.warning || 0} warning · ${s.info || 0} info (of ${s.total || diags.length}).`);
+    lines.push('');
+    lines.push(`Generated locally by CWV Speed Engine v${VERSION} — zero egress.`);
+    lines.push('');
+    return { isValid: true, markdown: lines.join('\n'), score: audit.score, rating: audit.rating || 'UNRATED' };
+  }
+
   return {
     VERSION,
     REAL_MCP_TOOLS,
@@ -820,5 +863,6 @@ ${fetchHandler}
     generateSpeculationRules,
     auditPerformanceBudget,
     createStoredZip,
+    generateAuditReport,
   };
 });

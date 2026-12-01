@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CWV Speed Studio v2.6.0 — Core Web Vitals Optimization Engine &amp; HTML Transformer</title>
+  <title>CWV Speed Studio v2.7.0 — Core Web Vitals Optimization Engine &amp; HTML Transformer</title>
   <meta name="description" content="Core Web Vitals diagnostic engine, HTML AST speed transformer, W3C Speculation Rules, performance budget simulator, PWA generator, and 8-tool MCP server.">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <link rel="canonical" href="https://cwv-speed-studio.netlify.app/">
@@ -12,20 +12,20 @@
   <link rel="apple-touch-icon" href="/assets/icon.png">
 
   <!-- OpenGraph -->
-  <meta property="og:title" content="CWV Speed Studio v2.6.0 — Core Web Vitals Optimization Engine">
+  <meta property="og:title" content="CWV Speed Studio v2.7.0 — Core Web Vitals Optimization Engine">
   <meta property="og:description" content="Audit LCP, CLS, INP, FCP, and TTFB, transform HTML ASTs, generate Speculation Rules &amp; PWA bundles, and export Lighthouse budgets.">
   <meta property="og:url" content="https://cwv-speed-studio.netlify.app/">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://cwv-speed-studio.netlify.app/assets/banner.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="CWV Speed Engine v2.6.0 tachometer gauge and feature overview banner">
+  <meta property="og:image:alt" content="CWV Speed Engine v2.7.0 tachometer gauge and feature overview banner">
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:site" content="@1nc0gn30">
   <meta name="twitter:creator" content="@1nc0gn30">
-  <meta name="twitter:title" content="CWV Speed Studio v2.6.0 — Core Web Vitals Optimization Engine">
+  <meta name="twitter:title" content="CWV Speed Studio v2.7.0 — Core Web Vitals Optimization Engine">
   <meta name="twitter:description" content="Core Web Vitals diagnostic engine, HTML AST speed transformer, Speculation Rules, and 8-tool MCP server.">
   <meta name="twitter:image" content="https://cwv-speed-studio.netlify.app/assets/banner.png">
 
@@ -38,7 +38,7 @@
         "@type": ["WebApplication", "SoftwareApplication"],
         "@id": "https://cwv-speed-studio.netlify.app/#app",
         "name": "CWV Speed Engine",
-        "softwareVersion": "2.6.0",
+        "softwareVersion": "2.7.0",
         "url": "https://cwv-speed-studio.netlify.app/",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "All",
@@ -60,7 +60,7 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "How does CWV Speed Engine v2.6.0 audit and optimize Core Web Vitals?",
+            "name": "How does CWV Speed Engine v2.7.0 audit and optimize Core Web Vitals?",
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "CWV Speed Engine analyzes HTML markup and validated public HTTP(S) URLs for LCP, CLS, INP, FCP, and TTFB bottlenecks across mobile and desktop profiles, transforms <head> render-blocking scripts, injects explicit image dimensions and fetchpriority hints, generates W3C Speculation Rules, and exports Lighthouse budget.json and immutable edge caching headers."
@@ -123,7 +123,7 @@
       </svg>
       <span class="brand-title">
         CWV Speed Engine
-        <span class="brand-badge">v2.6.0</span>
+        <span class="brand-badge">v2.7.0</span>
       </span>
     </a>
     <div class="header-actions">
@@ -246,6 +246,7 @@
           <div class="btn-group">
             <button type="button" class="btn btn-secondary" id="loadSampleBtn">Load Sample HTML</button>
             <button type="button" class="btn btn-success" id="exportCwvKitBtn">↓ Export CWV Kit (.zip)</button>
+            <button type="button" class="btn btn-secondary" id="dlAuditReportBtn" title="Download the current audit as a Markdown report">↓ Audit Report (.md)</button>
           </div>
         </div>
 
@@ -551,7 +552,7 @@
           <div>
             <div class="form-group">
               <label class="form-label" for="ogTitleInput">Page Title (50-60 chars)</label>
-              <input type="text" id="ogTitleInput" aria-label="OpenGraph page title" value="CWV Speed Engine v2.6.0 | Core Web Vitals Workstation">
+              <input type="text" id="ogTitleInput" aria-label="OpenGraph page title" value="CWV Speed Engine v2.7.0 | Core Web Vitals Workstation">
             </div>
             <div class="form-group">
               <label class="form-label" for="ogDescInput">Description (120-160 chars)</label>
@@ -571,7 +572,7 @@
             <h3 style="font-size:13px;font-weight:800;margin-bottom:8px;">Google Search Preview</h3>
             <div class="serp-card" style="margin-bottom:16px;">
               <div class="serp-cite" id="serpCiteUrl">cwv-speed-studio.netlify.app</div>
-              <span class="serp-title" id="serpPreviewTitle">CWV Speed Engine v2.6.0</span>
+              <span class="serp-title" id="serpPreviewTitle">CWV Speed Engine v2.7.0</span>
               <div class="serp-desc" id="serpPreviewDesc"></div>
             </div>
 
@@ -581,7 +582,7 @@
                 <img id="twitterImgEl" src="/assets/banner.png" width="1200" height="630" alt="OpenGraph 1200 by 630 social card preview">
               </div>
               <div class="serp-cite" id="twitterDomainPreview">cwv-speed-studio.netlify.app</div>
-              <div style="font-weight:800;font-size:14px;margin:2px 0;" id="twitterTitlePreview">CWV Speed Engine v2.6.0</div>
+              <div style="font-weight:800;font-size:14px;margin:2px 0;" id="twitterTitlePreview">CWV Speed Engine v2.7.0</div>
               <div class="serp-desc" id="twitterDescPreview"></div>
             </div>
           </div>
@@ -664,7 +665,7 @@
     <section class="tab-panel" id="panel-guide" aria-label="Core Web Vitals Thresholds and CLI Guide">
       <div class="studio-card">
         <h2 class="card-title">Core Web Vitals Thresholds &amp; Verified CLI Commands</h2>
-        <p class="card-subtitle" style="margin-bottom:18px;">Official Google Core Web Vitals thresholds paired with verified <code>cwv-speed-engine</code> v2.6.0 CLI &amp; Braille TUI commands.</p>
+        <p class="card-subtitle" style="margin-bottom:18px;">Official Google Core Web Vitals thresholds paired with verified <code>cwv-speed-engine</code> v2.7.0 CLI &amp; Braille TUI commands.</p>
 
         <div class="section-grid-2">
           <div>
@@ -692,7 +693,7 @@
             <h3 style="font-size:14px;font-weight:800;margin-bottom:10px;">Verified CLI &amp; TUI Reference</h3>
             <div class="code-block-container">
               <div class="code-block-header">
-                <span>cwv-speed-engine v2.6.0</span>
+                <span>cwv-speed-engine v2.7.0</span>
                 <span>Python 3.8+ Stdlib</span>
               </div>
               <pre class="code-content"># 1. Audit a local HTML file (mobile or desktop JSON)
@@ -1333,6 +1334,19 @@ cwv-speed-engine mcp</pre>
           runAudit(false);
         });
         document.getElementById('exportCwvKitBtn').addEventListener('click', () => downloadZipBundle('cwv_kit'));
+        document.getElementById('dlAuditReportBtn').addEventListener('click', () => {
+          const urlVal = document.getElementById('auditUrlInput').value.trim();
+          const device = document.getElementById('auditDeviceSelect').value || 'mobile';
+          const htmlVal = document.getElementById('auditHtmlInput').value;
+          const audit = E.auditHtml(htmlVal || SAMPLE_HTML, device);
+          const out = E.generateAuditReport(audit, urlVal ? { url: urlVal } : { source: 'pasted HTML' });
+          if (!out.isValid) {
+            showToast('Cannot build audit report: ' + out.error);
+            return;
+          }
+          triggerDownloadBlob(new Blob([out.markdown], { type: 'text/markdown;charset=utf-8' }), 'cwv-audit-report.md');
+          showToast('Downloaded audit report (' + out.score + '/100 ' + out.rating + ')');
+        });
 
         document.getElementById('runTransformBtn').addEventListener('click', () => runTransform(false));
         document.getElementById('copyOptBtn').addEventListener('click', () => {
@@ -1426,7 +1440,7 @@ cwv-speed-engine mcp</pre>
         if (window.createSovereignTutorial) {
           window.createSovereignTutorial({
             toolId: 'cwv-speed-engine',
-            toolName: 'CWV Speed Engine v2.6.0',
+            toolName: 'CWV Speed Engine v2.7.0',
             tagline: 'Core Web Vitals Diagnostics, AST Transformer & 8-Tool MCP Hub',
             steps: [
               { icon: '⚡', title: 'Audit HTML or Public URLs', desc: 'Inspect LCP, CLS, INP, FCP, and TTFB across mobile and desktop profiles.' },

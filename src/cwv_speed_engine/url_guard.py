@@ -260,7 +260,7 @@ def safe_fetch_url(
     effective_timeout = min(max(0.5, float(timeout)), DEFAULT_TIMEOUT_SECONDS)
 
     req_headers = headers or {
-        "User-Agent": "CWV-Speed-Engine/2.6.0 (+https://github.com/1nc0gn30/cwv-speed-engine)",
+        "User-Agent": "CWV-Speed-Engine/2.7.0 (+https://github.com/1nc0gn30/cwv-speed-engine)",
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         "Accept-Encoding": "gzip, deflate",
     }

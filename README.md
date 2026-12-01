@@ -1,4 +1,4 @@
-# CWV Speed Engine (`v2.6.0`)
+# CWV Speed Engine (`v2.7.0`)
 
 Core Web Vitals diagnostic engine, HTML AST speed transformer, W3C Speculation Rules & 103 Early Hints generator, performance budget & LoAF simulator, PWA builder, immutable edge cache exporter, Unicode Braille TUI, and 8-tool JSON-RPC 2.0 MCP server — built with zero external Python runtime dependencies (Python 3.8+ standard library + browser DOM).
 
@@ -84,7 +84,7 @@ Registered tools in `src/cwv_speed_engine/mcp_server.py`:
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` / `HEAD` | `/health`, `/api/health` | Service health & version (`2.6.0`) |
+| `GET` / `HEAD` | `/health`, `/api/health` | Service health & version (`2.7.0`) |
 | `GET` | `/api/platform`, `/api/tools` | Runtime diagnostics & 8 registered MCP tool schemas |
 | `GET` / `POST` | `/api/mcp/config` | Client MCP configs (`claude`, `cursor`, `cline`, `windsurf`, `zed`) |
 | `POST` | `/api/audit` | SSRF-guarded URL or HTML Core Web Vitals audit |

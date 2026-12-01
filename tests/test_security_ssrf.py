@@ -1,4 +1,4 @@
-"""Security, SSRF Defense-in-Depth, and Loopback Hardening Test Suite for cwv-speed-engine v2.6.0."""
+"""Security, SSRF Defense-in-Depth, and Loopback Hardening Test Suite for cwv-speed-engine v2.7.0."""
 
 from __future__ import annotations
 
@@ -124,9 +124,9 @@ def test_mcp_audit_target_blocks_file_scheme_and_etc_passwd():
 # ==============================================================================
 
 def test_version_unified_2_6_0():
-    assert __version__ == "2.6.0"
-    assert SERVER_VERSION == "2.6.0"
-    assert UI_VERSION == "2.6.0"
+    assert __version__ == "2.7.0"
+    assert SERVER_VERSION == "2.7.0"
+    assert UI_VERSION == "2.7.0"
 
 
 def test_pwa_and_og_escape_html_injection():
@@ -210,7 +210,7 @@ class TestHardenedHTTPServer:
         assert headers.get("access-control-allow-origin") is None
         assert headers.get("vary") == "Origin"
         payload = json.loads(body.decode("utf-8"))
-        assert payload["version"] == "2.6.0"
+        assert payload["version"] == "2.7.0"
 
     def test_head_endpoints(self):
         for path in ("/", "/health", "/api/health", "/robots.txt", "/sitemap.xml"):

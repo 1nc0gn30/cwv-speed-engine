@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CWV Speed Engine v2.6.0 — Unified ZothOS CLI Launcher.
+"""CWV Speed Engine v2.7.0 — Unified ZothOS CLI Launcher.
 
 Dynamically resolves runtime root (/opt/cwv-speed-engine -> script-relative repo -> $CWV_SPEED_HOME)
 with zero hardcoded user home paths.
@@ -19,7 +19,7 @@ from pathlib import Path
 TOOL_ID = "cwv-speed-engine"
 TOOL_REPO = "cwv-speed-engine"
 TOOL_NAME = "CWV Speed Engine"
-TOOL_VERSION = "2.6.0"
+TOOL_VERSION = "2.7.0"
 TOOL_DESC = "Core Web Vitals diagnostic engine, HTML AST speed transformer, Speculation Rules, Budget Simulator, and 8-tool MCP server."
 TOOL_CATEGORY = "Autonomous Web"
 TOOL_PORT = 8128

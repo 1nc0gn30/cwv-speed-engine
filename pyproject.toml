@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cwv-speed-engine"
-version = "2.6.0"
+version = "2.7.0"
 description = "High-performance Core Web Vitals audit engine, optimizer, and MCP server with zero runtime dependencies."
 readme = "README.md"
 authors = [

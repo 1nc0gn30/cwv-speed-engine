@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CWV Speed Engine v2.6.0 — Genuine Unicode U+2800 Braille Core Web Vitals TUI.
+"""CWV Speed Engine v2.7.0 — Genuine Unicode U+2800 Braille Core Web Vitals TUI.
 
 Imports cwv_speed_engine directly to audit real HTML files, render a Unicode U+2800
 Braille speedometer gauge & vital bar meters, inspect diagnostics, and probe :8128/health.
@@ -18,7 +18,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-VERSION = "2.6.0"
+VERSION = "2.7.0"
 BRAILLE_BASE = 0x2800
 
 

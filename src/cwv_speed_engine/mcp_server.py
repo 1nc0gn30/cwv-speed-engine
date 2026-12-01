@@ -33,7 +33,7 @@ from .url_guard import MAX_RESPONSE_BYTES, SSRFBlockedError, safe_fetch_url
 # Protocol constants
 MCP_PROTOCOL_VERSION = "2024-11-05"
 SERVER_NAME = "cwv-speed-engine"
-SERVER_VERSION = "2.6.0"
+SERVER_VERSION = "2.7.0"
 
 logger = logging.getLogger("cwv_speed_engine.mcp")
 
@@ -685,10 +685,10 @@ def audit_target(
         headers = {
             "User-Agent": (
                 "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 "
-                "(KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36 CWV-Speed-Engine/2.6.0"
+                "(KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36 CWV-Speed-Engine/2.7.0"
                 if device.lower() == "mobile"
                 else "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
-                "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 CWV-Speed-Engine/2.6.0"
+                "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 CWV-Speed-Engine/2.7.0"
             )
         }
         try:
