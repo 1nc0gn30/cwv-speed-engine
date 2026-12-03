@@ -1,5 +1,5 @@
 /**
- * CWV Speed Engine v2.7.0 — Pure Client-Side Core Web Vitals Analysis,
+ * CWV Speed Engine v2.8.0 — Pure Client-Side Core Web Vitals Analysis,
  * HTML AST Transformer, Diff Comparator, Speculation Rules, Budget & LoAF Simulator,
  * Strategy-Accurate PWA Builder, and Uncompressed ZIP Archive Compiler.
  *
@@ -14,7 +14,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const VERSION = '2.7.0';
+  const VERSION = '2.9.0';
 
   const REAL_MCP_TOOLS = [
     { name: 'cwv_audit_site', signature: 'cwv_audit_site(target, device, min_score)', desc: 'Audit a validated public URL or HTML document for LCP, CLS, INP, FCP, TTFB, and TBT.' },
@@ -849,6 +849,287 @@ ${fetchHandler}
     return { isValid: true, markdown: lines.join('\n'), score: audit.score, rating: audit.rating || 'UNRATED' };
   }
 
+  const TP_WEIGHT_KB = { script: 48, stylesheet: 24, image: 85, font: 32, iframe: 120, media: 240 };
+
+  /**
+   * Third-Party & Mixed-Content Inspector (v2.8.0).
+   * Pure, client-side analysis of every resource-bearing element in a raw HTML document.
+   * Classifies external URLs by hostname + resource kind, flags mixed content and
+   * render-deferral posture, estimates third-party payload weight (KB), and returns
+   * a 0–100 origin-scope score. Runs identically in browser and Node.
+   */
+  function auditThirdParties(html, origin) {
+    const raw = String(html || '');
+    const baseOrigin = String(origin || 'https://example.com');
+    try {
+      const base = new URL(baseOrigin);
+      const homes = new Map();
+      const insecure = [];
+
+      const resolveHost = (val) => {
+        const v = String(val || '').trim();
+        if (!v || v.startsWith('data:') || v.startsWith('blob:') || v.startsWith('#')) return null;
+        try {
+          const u = new URL(v, base.origin).href;
+          const uo = new URL(u);
+          return { host: uo.hostname, origin: uo.origin, insecure: uo.protocol !== 'https:' };
+        } catch {
+          return null;
+        }
+      };
+
+      const add = (val, kind, blocking) => {
+        const r = resolveHost(val);
+        if (!r || r.host === base.hostname) return;
+        let rec = homes.get(r.host);
+        if (!rec) {
+          rec = { host: r.host, origin: r.origin, kinds: new Set(), count: 0, insecure: false, blocking: false };
+          homes.set(r.host, rec);
+        }
+        rec.kinds.add(kind);
+        rec.count += 1;
+        if (r.insecure) {
+          rec.insecure = true;
+          insecure.push({ host: r.host, origin: r.origin, resource: String(val || '').slice(0, 140), kind });
+        }
+        if (blocking) rec.blocking = true;
+      };
+
+      raw.replace(/<script\b([^>]*)>/gi, (_, attrs) => {
+        const src = /\bsrc\s*=\s*["']([^"']+)["']/i.exec(attrs);
+        if (src) add(src[1], 'script', !/\b(defer|async)\b/i.test(attrs));
+        return '';
+      });
+      raw.replace(/<link\b([^>]*)>/gi, (_, attrs) => {
+        const href = /\bhref\s*=\s*["']([^"']+)["']/i.exec(attrs);
+        if (href) add(href[1], 'stylesheet', !/\b(preconnect|dns-prefetch|prefetch|preload)\b/i.test(attrs));
+        return '';
+      });
+      raw.replace(/<img\b([^>]*)>/gi, (_, attrs) => {
+        const src = /\bsrc\s*=\s*["']([^"']+)["']/i.exec(attrs) || /\bsrcset\s*=\s*["']([^"',]+)["']/i.exec(attrs);
+        if (src) add(src[1], 'image', false);
+        return '';
+      });
+      raw.replace(/<iframe\b([^>]*)>/gi, (_, attrs) => {
+        const src = /\bsrc\s*=\s*["']([^"']+)["']/i.exec(attrs);
+        if (src) add(src[1], 'iframe', true);
+        return '';
+      });
+      if (/fonts\.googleapis\.com|fonts\.gstatic\.com|\.woff2?|@font-face/i.test(raw)) {
+        add('https://fonts.googleapis.com', 'font', false);
+        add('https://fonts.gstatic.com', 'font', false);
+      }
+
+      const origins = [...homes.values()].map((o) => ({
+        host: o.host,
+        kinds: [...o.kinds].sort(),
+        count: o.count,
+        weightKb: [...o.kinds].reduce((s, k) => s + (TP_WEIGHT_KB[k] || 40), o.count),
+        insecure: o.insecure,
+        blocking: o.blocking,
+      }));
+      const externalCount = origins.reduce((s, o) => s + o.count, 0);
+      const weightKb = origins.reduce((s, o) => s + o.weightKb, 0);
+      const insecureCount = insecure.length;
+      const blockingCount = origins.filter((o) => o.blocking).length;
+
+      const issues = [];
+      if (insecureCount > 0) {
+        issues.push({ id: 'mixed-content', severity: 'CRITICAL', metric: 'Security / CWV', title: `${insecureCount} Insecure Third-Party Origin(s) Loaded Over HTTP`, fix: 'Upgrade to https:// or self-host — mixed content is blocked by browsers and inflates latency.' });
+      }
+      if (blockingCount > 0) {
+        issues.push({ id: 'third-party-blocking', severity: blockingCount > 2 ? 'WARNING' : 'INFO', metric: 'LCP / INP', title: `${blockingCount} Third-Party Origin(s) with Render-Blocking / Parser-Blocking Posture`, fix: 'Add defer/async to third-party scripts and preconnect to critical origins.' });
+      }
+      if (externalCount > 6) {
+        issues.push({ id: 'third-party-bloat', severity: 'WARNING', metric: 'LCP / Privacy', title: `High Third-Party Request Density (${externalCount} resources across ${origins.length} origins)`, fix: 'Consolidate 3P vendors, self-host critical deps, load the rest async.' });
+      }
+      if (weightKb > 700) {
+        issues.push({ id: 'third-party-weight', severity: 'WARNING', metric: 'LCP / TTFB', title: `Estimated Third-Party Payload ${weightKb.toFixed(0)} KB exceeds 700 KB guardrail`, fix: 'Lazy-load below-the-fold 3P widgets and remove unused SDKs.' });
+      }
+
+      let score = 100;
+      score -= Math.min(25, insecureCount * 12);
+      score -= Math.min(20, blockingCount * 6);
+      score -= Math.min(10, Math.max(0, externalCount - 3) * 2);
+      score -= Math.min(15, Math.max(0, (weightKb - 300) / 100) * 3);
+      score = Math.max(0, Math.min(100, Math.round(score)));
+
+      return {
+        origin: base.origin,
+        external_count: externalCount,
+        distinct_origins: origins.length,
+        weight_kb: Number(weightKb.toFixed(0)),
+        insecure_count: insecureCount,
+        blocking_origins: blockingCount,
+        score,
+        rating: score >= 90 ? 'GOOD' : score >= 60 ? 'NEEDS_IMPROVEMENT' : 'POOR',
+        origins: origins.sort((a, b) => b.count - a.count),
+        insecure,
+        issues,
+      };
+    } catch (err) {
+      if (typeof console !== 'undefined' && console.error) console.error('[cwv auditThirdParties]', err && err.message);
+      return {
+        origin: baseOrigin,
+        external_count: 0,
+        distinct_origins: 0,
+        weight_kb: 0,
+        insecure_count: 0,
+        blocking_origins: 0,
+        score: 100,
+        rating: 'GOOD',
+        origins: [],
+        insecure: [],
+        issues: [],
+      };
+    }
+  }
+
+  var BF_WEIGHT = {
+    'unload-listener': 18,
+    'beforeunload-listener': 14,
+    'cross-origin-iframe': 10,
+    'broadcast-channel': 8,
+    'worker-lifetime': 8,
+    'unrestored-handle': 6,
+    'duplicate-prefetch': 4,
+  };
+
+  /**
+   * Back/Forward Cache (bfcache) Preflight Audit (v2.9.0).
+   * Pure client-side scan of raw HTML for the top bfcache evictors.
+   * Returns a 0-100 score, eligibility verdict, evictor list, and an
+   * instrumented pagehide/pageshow snippet. Mirrors the Zoth Studio engine.
+   */
+  function auditBfcache(html, baseUrl) {
+    var raw = String(html || '');
+    var bfBase = String(baseUrl || 'https://example.com');
+    var evictors = [];
+
+    function push(id, severity, title, fix, evidence) {
+      evictors.push({ id: id, severity: severity, title: title, fix: fix, evidence: String(evidence || '').slice(0, 160) });
+    }
+
+    var unload = /[^A-Za-z_]onunload\s*=|addEventListener\s*\(\s*['"]unload['"]|attachEvent\s*\(\s*['"]onunload['"]/gi;
+    var unloadMatches = raw.match(unload);
+    if (unloadMatches && unloadMatches.length > 0) {
+      push(
+        'unload-listener',
+        'CRITICAL',
+        unloadMatches.length + ' pagehide-phase `unload` listener(s) registered',
+        "Replace `unload`/`window.onunload` with `pagehide` + `pageshow` (event.persisted) for cross-browser bfcache-safe teardown.",
+        String(unloadMatches[0]).trim(),
+      );
+    }
+
+    var beforeunload = /[^A-Za-z_]onbeforeunload\s*=|addEventListener\s*\(\s*['"]beforeunload['"]/gi;
+    var beforeMatches = raw.match(beforeunload);
+    if (beforeMatches && beforeMatches.length > 0) {
+      push(
+        'beforeunload-listener',
+        'CRITICAL',
+        beforeMatches.length + ' `beforeunload` listener(s) registered',
+        'Tighten to the exact form-fill/upload path that needs it; Chrome treats persistent beforeunload as a bfcache disqualifier.',
+        String(beforeMatches[0]).trim(),
+      );
+    }
+
+    var openHandle = /open\s*(?:\(\s*)?['"]?(indexeddb|cache|websocket|webgl)/gi;
+    var handleMatches = raw.match(openHandle);
+    if (handleMatches && handleMatches.length > 0) {
+      push(
+        'unrestored-handle',
+        'DEFERRABLE',
+        handleMatches.length + ' Browser-handle API(s) open (IndexedDB / Cache / WebSocket / WebGL)',
+        'Close handles in `pageshow` when event.persisted===false, or lazily open them only on first visible interaction.',
+        String(handleMatches[0][1] || ''),
+      );
+    }
+
+    var baseOrigin = bfBase;
+    try { baseOrigin = new URL(bfBase).origin; } catch (_) {}
+    var crossCount = 0;
+    var iframeRe = /<iframe\b([^>]*)>/gi;
+    var im;
+    while ((im = iframeRe.exec(raw)) !== null) {
+      var attrs = im[1];
+      var src = /\bsrc\s*=\s*["']([^"']+)["']/i.exec(attrs);
+      if (!src) continue;
+      var o = '';
+      try { o = new URL(src[1], bfBase).origin; } catch (_) { continue; }
+      if (o !== baseOrigin && !/allow\s*=/i.test(attrs)) crossCount += 1;
+    }
+    if (crossCount > 0) {
+      push(
+        'cross-origin-iframe',
+        'WARNING',
+        crossCount + ' Sandboxed cross-origin <iframe>(s) without allow attributes',
+        'Every embedded origin must be bfcache-eligible; add `loading="lazy"` + `allow` and keep third-party frames out of the critical path.',
+        crossCount + ' frame(s)',
+      );
+    }
+
+    var broadcastMatch = raw.match(/new\s+BroadcastChannel\s*\(/gi);
+    var workerMatch = raw.match(/new\s+(?:Shared)?Worker\s*\(/gi);
+    if (broadcastMatch && broadcastMatch.length > 0) {
+      push('broadcast-channel', 'DEFERRABLE', broadcastMatch.length + ' BroadcastChannel obstruction(s)', 'BroadcastChannel cannot be snapshotted into bfcache on all engines; close in `pageshow` when event.persisted===false.', 'new BroadcastChannel(');
+    }
+    if (workerMatch && workerMatch.length > 0) {
+      push('worker-lifetime', 'DEFERRABLE', workerMatch.length + ' Worker registration(s) tied to page lifetime', 'Terminate page-lifetime workers in `pagehide`; bfcache cannot snapshot a running executor thread.', 'new Worker(');
+    }
+
+    var prefetchHrefs = {};
+    var pfRe = /<link\b[^>]*rel\s*=\s*["'][^"']*prefetch[^"']*["'][^>]*>/gi;
+    var pm;
+    while ((pm = pfRe.exec(raw)) !== null) {
+      var href = /\bhref\s*=\s*["']([^"']+)["']/i.exec(pm[0]);
+      if (!href) continue;
+      prefetchHrefs[href[1]] = (prefetchHrefs[href[1]] || 0) + 1;
+    }
+    var dupPrefetch = Object.keys(prefetchHrefs).filter(function (h) { return prefetchHrefs[h] > 1; });
+    if (dupPrefetch.length > 0) {
+      push('duplicate-prefetch', 'WARNING', dupPrefetch.length + ' duplicate `rel=prefetch` hint(s)', 'Deduplicate resource hints; duplicate prefetches can evict the exact variant bfcache wanted to restore.', dupPrefetch.join(', '));
+    }
+
+    var totalPenalty = evictors.reduce(function (s, e) { return s + (BF_WEIGHT[e.id] || 5); }, 0);
+    var score = Math.max(0, Math.min(100, 100 - totalPenalty));
+    var rating = score >= 90 ? 'GOOD' : score >= 65 ? 'NEEDS_IMPROVEMENT' : 'POOR';
+    var eligible = evictors.length === 0;
+
+    var snippet = `<!-- bfcache preflight instrumentation -->
+<script>
+(function () {
+  var reasons = [];
+  if (window.performance && performance.getEntriesByType) {
+    try {
+      var pn = performance.getEntriesByType('navigation')[0];
+      if (pn && pn.type === 'back_forward') reasons.push('restored-from-bfcache');
+    } catch (e) {}
+  }
+  window.addEventListener('pagehide', function (event) {
+    if (event.persisted === false) { reasons.push('evicted'); console.warn('[bfcache] page NOT restored:', reasons.join(', ')); }
+  });
+  window.addEventListener('pageshow', function (event) {
+    if (event.persisted) console.info('[bfcache] restored from cache');
+  });
+})();
+</script>`;
+
+    return {
+      bfcache_version: '2.9.0',
+      base_url: bfBase,
+      eligible: eligible,
+      score: score,
+      rating: rating,
+      evictor_count: evictors.length,
+      critical_count: evictors.filter(function (e) { return e.severity === 'CRITICAL'; }).length,
+      warning_count: evictors.filter(function (e) { return e.severity === 'WARNING'; }).length,
+      deferred_count: evictors.filter(function (e) { return e.severity === 'DEFERRABLE'; }).length,
+      evictors: evictors,
+      snippet: snippet,
+    };
+  }
+
   return {
     VERSION,
     REAL_MCP_TOOLS,
@@ -864,5 +1145,7 @@ ${fetchHandler}
     auditPerformanceBudget,
     createStoredZip,
     generateAuditReport,
+    auditThirdParties,
+    auditBfcache,
   };
 });

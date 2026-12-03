@@ -90,3 +90,78 @@ test('auditPerformanceBudget detects LoAF risks and outputs Lighthouse budget.js
   assert.ok(Array.isArray(bud.lighthouse_budget_json));
   assert.equal(bud.lighthouse_budget_json[0].path, '/*');
 });
+
+test('auditThirdParties isolates external origins, flags mixed content, and scores clean HTML 100', () => {
+  const secure = `<!DOCTYPE html><html><head>
+    <script src="https://cdn.example.com/analytics.js"></script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter">
+  </head><body></body></html>`;
+  const r = engine.auditThirdParties(secure, 'https://example.com');
+  assert.ok(r.distinct_origins >= 2);
+  assert.ok(r.external_count >= 2);
+  assert.ok(r.origins.every((o) => o.host !== 'example.com'));
+  assert.equal(r.insecure_count, 0);
+
+  const insecureHtml = `<!DOCTYPE html><html><head>
+    <script src="http://trackers.dom/pixel.js"></script>
+  </head><body></body></html>`;
+  const bad = engine.auditThirdParties(insecureHtml, 'https://example.com');
+  assert.equal(bad.insecure_count, 1);
+  assert.equal(bad.insecure[0].host, 'trackers.dom');
+  assert.ok(bad.issues.some((i) => i.id === 'mixed-content' && i.severity === 'CRITICAL'));
+  assert.ok(bad.score < 100);
+
+  const clean = `<!DOCTYPE html><html><head>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head><body><img src="/hero.png" alt="hero"></body></html>`;
+  const g = engine.auditThirdParties(clean, 'https://example.com');
+  assert.equal(g.external_count, 0);
+  assert.equal(g.score, 100);
+  assert.equal(g.rating, 'GOOD');
+});
+
+test('auditThirdParties reports self-referential version parity with CWV_VERSION', () => {
+  assert.equal(engine.VERSION, '2.9.0');
+  assert.equal(typeof engine.auditThirdParties, 'function');
+});
+
+test('auditBfcache flags unload evictors, tolerates same-origin iframes, and returns instrumentation snippet', () => {
+  const bad = `<!DOCTYPE html><html><head>
+    <script>window.addEventListener('unload', function () {});</script>
+  </head><body>
+    <iframe src="https://widgets.external.com/embed"></iframe>
+  </body></html>`;
+  const r = engine.auditBfcache(bad, 'https://example.com');
+  assert.equal(r.eligible, false);
+  assert.ok(r.evictors.some((e) => e.id === 'unload-listener' && e.severity === 'CRITICAL'));
+  assert.ok(r.evictors.some((e) => e.id === 'cross-origin-iframe' && e.severity === 'WARNING'));
+  assert.ok(r.score < 90);
+  assert.ok(r.snippet.indexOf('pagehide') !== -1);
+  assert.ok(r.snippet.indexOf('pageshow') !== -1);
+  assert.ok(r.snippet.indexOf('persisted') !== -1);
+
+  const clean = `<!DOCTYPE html><html><head>
+    <script>window.addEventListener('pageshow', function (e) { if (e.persisted) {} });</script>
+  </head><body>
+    <iframe src="/same-origin-panel.html"></iframe>
+    <iframe src="https://cdn.example.com/gadget.html" loading="lazy" allow="clipboard-write"></iframe>
+  </body></html>`;
+  const g = engine.auditBfcache(clean, 'https://example.com');
+  assert.equal(g.eligible, true);
+  assert.equal(g.score, 100);
+  assert.equal(g.rating, 'GOOD');
+  assert.ok(!g.evictors.some((e) => e.id === 'cross-origin-iframe'));
+});
+
+test('auditBfcache deduplicates duplicate rel=prefetch hints', () => {
+  const html = `<!DOCTYPE html><html><head>
+    <link rel="prefetch" href="/next">
+    <link rel="prefetch" href="/next">
+  </head><body></body></html>`;
+  const r = engine.auditBfcache(html, 'https://example.com');
+  const dup = r.evictors.find((e) => e.id === 'duplicate-prefetch');
+  assert.ok(dup);
+  assert.equal(dup.severity, 'WARNING');
+  assert.ok(dup.evidence.indexOf('/next') !== -1);
+});

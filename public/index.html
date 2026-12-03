@@ -274,6 +274,10 @@
           <div>
             <h2 style="font-size:15px;font-weight:800;margin-bottom:12px;">Diagnostic Findings &amp; Remediation</h2>
             <div id="diagnosticList" aria-live="polite"></div>
+            <h2 style="font-size:15px;font-weight:800;margin:18px 0 4px;">Third-Party Origin &amp; Mixed-Content Inspector</h2>
+            <div id="thirdPartyPanel" aria-live="polite"></div>
+            <h2 style="font-size:15px;font-weight:800;margin:18px 0 4px;">Back/Forward Cache (bfcache) Preflight</h2>
+            <div id="bfcachePanel" aria-live="polite"></div>
           </div>
         </div>
       </div>
@@ -859,7 +863,6 @@ cwv-speed-engine mcp</pre>
         });
       }
 
-      // Strictly DOM-constructed diagnostics (zero innerHTML — preserves literal <head>, <link>, etc.)
       function renderDiagnostics(listEl, diagnostics) {
         listEl.textContent = '';
         (diagnostics || []).forEach((d) => {
@@ -894,6 +897,189 @@ cwv-speed-engine mcp</pre>
         });
       }
 
+      // Third-Party & Mixed-Content origin inspector (strictly DOM-constructed)
+      function renderThirdParty(panelEl, result) {
+        panelEl.textContent = '';
+        const wrap = document.createElement('div');
+        const headRow = document.createElement('div');
+        headRow.style.cssText = 'display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px;';
+
+        const score = document.createElement('div');
+        score.style.cssText = 'font-family:var(--font-mono);font-weight:900;font-size:20px;';
+        score.textContent = '3P Origin Score: ' + (result && result.score !== undefined ? result.score : 100) + '/100';
+        headRow.appendChild(score);
+
+        const rating = document.createElement('span');
+        const r = (result && result.rating) || 'GOOD';
+        const rclr = r === 'POOR' ? 'var(--danger, #ef4444)' : r === 'NEEDS_IMPROVEMENT' ? 'var(--warning, #f59e0b)' : 'var(--success, #10b981)';
+        rating.style.cssText = 'font-family:var(--font-mono);font-weight:800;font-size:11px;color:' + rclr + ';border:1px solid ' + rclr + ';border-radius:999px;padding:2px 10px;';
+        rating.textContent = r;
+        headRow.appendChild(rating);
+
+        const stat = function (label, value, c) {
+          const box = document.createElement('div');
+          box.style.cssText = 'display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:1px solid var(--border, #e5e7eb);border-radius:10px;background:var(--surface-alt, #0b0e16);min-width:96px;';
+          const lab = document.createElement('span');
+          lab.style.cssText = 'font-size:10px;font-family:var(--font-mono);color:var(--text-secondary);font-weight:700;text-transform:uppercase;';
+          lab.textContent = label;
+          const val = document.createElement('span');
+          val.style.cssText = 'font-size:15px;font-family:var(--font-mono);font-weight:900;color:' + (c || 'var(--text-primary)') + ';';
+          val.textContent = value;
+          box.appendChild(lab);
+          box.appendChild(val);
+          return box;
+        };
+        const statsRow = document.createElement('div');
+        statsRow.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;';
+        const poor = 'var(--danger, #ef4444)';
+        const warn = 'var(--warning, #f59e0b)';
+        const r2 = result || { external_count: 0, distinct_origins: 0, weight_kb: 0, insecure_count: 0, blocking_origins: 0 };
+        statsRow.appendChild(stat('Resources', String(r2.external_count || 0)));
+        statsRow.appendChild(stat('Origins', String(r2.distinct_origins || 0)));
+        statsRow.appendChild(stat('Weight', (r2.weight_kb || 0) + ' KB'));
+        statsRow.appendChild(stat('HTTP', String(r2.insecure_count || 0), r2.insecure_count ? poor : undefined));
+        statsRow.appendChild(stat('Blocking', String(r2.blocking_origins || 0), r2.blocking_origins ? warn : undefined));
+        wrap.appendChild(headRow);
+        wrap.appendChild(statsRow);
+
+        const origins = (result && result.origins) || [];
+        if (origins.length === 0) {
+          const ok = document.createElement('div');
+          ok.style.cssText = 'padding:10px 12px;border:1px solid var(--success, #10b981);border-radius:10px;color:var(--success, #10b981);font-size:12.5px;font-weight:700;';
+          ok.textContent = 'No external third-party origins detected — all resources are same-origin.';
+          wrap.appendChild(ok);
+        } else {
+          origins.forEach(function (o) {
+            const row = document.createElement('div');
+            row.style.cssText = 'display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--border, #e5e7eb);border-radius:10px;margin-bottom:8px;background:var(--surface-alt, #0b0e16);';
+            const left = document.createElement('div');
+            const host = document.createElement('div');
+            host.style.cssText = 'font-family:var(--font-mono);font-weight:800;font-size:12.5px;';
+            host.textContent = o.host;
+            const meta = document.createElement('div');
+            meta.style.cssText = 'font-size:11px;font-family:var(--font-mono);color:var(--text-secondary);margin-top:3px;';
+            meta.textContent = o.count + ' resource(s) · ' + o.weight_kb + ' KB · ' + (o.kinds || []).join(', ');
+            left.appendChild(host);
+            left.appendChild(meta);
+            const tags = document.createElement('div');
+            tags.style.cssText = 'display:flex;gap:6px;align-items:center;';
+            if (o.insecure) {
+              const t = document.createElement('span');
+              t.style.cssText = 'font-size:10px;font-family:var(--font-mono);font-weight:800;color:' + poor + ';border:1px solid ' + poor + ';border-radius:999px;padding:2px 8px;';
+              t.textContent = 'HTTP';
+              tags.appendChild(t);
+            }
+            if (o.blocking) {
+              const t = document.createElement('span');
+              t.style.cssText = 'font-size:10px;font-family:var(--font-mono);font-weight:800;color:' + warn + ';border:1px solid ' + warn + ';border-radius:999px;padding:2px 8px;';
+              t.textContent = 'BLOCKING';
+              tags.appendChild(t);
+            }
+            row.appendChild(left);
+            row.appendChild(tags);
+            wrap.appendChild(row);
+          });
+        }
+
+        ((result && result.issues) || []).forEach(function (iss) {
+          const it = document.createElement('div');
+          it.style.cssText = 'padding:10px 12px;border:1px solid ' + (iss.severity === 'CRITICAL' ? poor : warn) + ';border-radius:10px;margin-top:8px;';
+          const t = document.createElement('div');
+          t.style.cssText = 'font-size:12.5px;font-weight:800;color:' + (iss.severity === 'CRITICAL' ? poor : warn) + ';';
+          t.textContent = iss.title + ' [' + iss.severity + ']';
+          const d = document.createElement('div');
+          d.style.cssText = 'font-size:11.5px;font-family:var(--font-mono);color:var(--text-secondary);margin-top:4px;';
+          d.textContent = iss.fix;
+          it.appendChild(t);
+          it.appendChild(d);
+          wrap.appendChild(it);
+        });
+
+        panelEl.appendChild(wrap);
+      }
+
+      function renderBfcache(panelEl, r) {
+        panelEl.textContent = '';
+        const wrap = document.createElement('div');
+        const headRow = document.createElement('div');
+        headRow.style.cssText = 'display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px;';
+
+        const score = document.createElement('div');
+        score.style.cssText = 'font-family:var(--font-mono);font-weight:900;font-size:20px;';
+        score.textContent = 'bfcache Score: ' + (r && r.score !== undefined ? r.score : 100) + '/100';
+        headRow.appendChild(score);
+
+        const rating = document.createElement('span');
+        const rr = (r && r.rating) || 'GOOD';
+        const rclr = rr === 'POOR' ? 'var(--danger, #ef4444)' : rr === 'NEEDS_IMPROVEMENT' ? 'var(--warning, #f59e0b)' : 'var(--success, #10b981)';
+        rating.style.cssText = 'font-family:var(--font-mono);font-weight:800;font-size:11px;color:' + rclr + ';border:1px solid ' + rclr + ';border-radius:999px;padding:2px 10px;';
+        rating.textContent = rr;
+        headRow.appendChild(rating);
+
+        const elig = document.createElement('span');
+        const el = (r && r.eligible === true);
+        const eClr = el ? 'var(--success, #10b981)' : 'var(--warning, #f59e0b)';
+        elig.style.cssText = 'font-family:var(--font-mono);font-weight:800;font-size:11px;color:' + eClr + ';border:1px solid ' + eClr + ';border-radius:999px;padding:2px 10px;';
+        elig.textContent = el ? 'ELIGIBLE' : 'EVICTORS FOUND';
+        headRow.appendChild(elig);
+        wrap.appendChild(headRow);
+
+        const stat = function (label, value, c) {
+          const box = document.createElement('div');
+          box.style.cssText = 'display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:1px solid var(--border, #e5e7eb);border-radius:10px;background:var(--surface-alt, #0b0e16);min-width:96px;';
+          const lab = document.createElement('span');
+          lab.style.cssText = 'font-size:10px;font-family:var(--font-mono);color:var(--text-secondary);font-weight:700;text-transform:uppercase;';
+          lab.textContent = label;
+          const val = document.createElement('span');
+          val.style.cssText = 'font-size:15px;font-family:var(--font-mono);font-weight:900;color:' + (c || 'var(--text-primary)') + ';';
+          val.textContent = value;
+          box.appendChild(lab);
+          box.appendChild(val);
+          return box;
+        };
+        const stats = document.createElement('div');
+        stats.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;';
+        const poor = 'var(--danger, #ef4444)';
+        const warn = 'var(--warning, #f59e0b)';
+        const good = 'var(--success, #10b981)';
+        stats.appendChild(stat('Evictors', r ? r.evictor_count : 0, r && r.evictor_count ? warn : good));
+        stats.appendChild(stat('Critical', r ? r.critical_count : 0, r && r.critical_count ? poor : good));
+        stats.appendChild(stat('Warnings', r ? r.warning_count : 0, r && r.warning_count ? warn : good));
+        stats.appendChild(stat('Deferrable', r ? r.deferred_count : 0, good));
+        wrap.appendChild(stats);
+
+        if (r && r.evictors && r.evictors.length === 0) {
+          const ok = document.createElement('div');
+          ok.textContent = 'No bfcache evictors detected — this page is eligible for back/forward cache restoration.';
+          ok.style.cssText = 'padding:12px 14px;border:1px solid ' + good + ';border-radius:10px;font-size:13px;color:' + good + ';';
+          wrap.appendChild(ok);
+        } else {
+          ((r && r.evictors) || []).forEach(function (ev) {
+            const it = document.createElement('div');
+            const c = ev.severity === 'CRITICAL' ? poor : ev.severity === 'WARNING' ? warn : good;
+            it.style.cssText = 'padding:10px 12px;border:1px solid ' + c + ';border-radius:10px;margin-top:8px;';
+            const t = document.createElement('div');
+            t.style.cssText = 'font-size:12.5px;font-weight:800;color:' + c + ';';
+            t.textContent = ev.title + ' [' + ev.severity + ']';
+            const d = document.createElement('div');
+            d.style.cssText = 'font-size:11.5px;font-family:var(--font-mono);color:var(--text-secondary);margin-top:4px;';
+            d.textContent = ev.fix;
+            it.appendChild(t);
+            it.appendChild(d);
+            wrap.appendChild(it);
+          });
+        }
+
+        if (r && r.snippet) {
+          const pre = document.createElement('pre');
+          pre.style.cssText = 'margin-top:12px;padding:12px;font-family:var(--font-mono);font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word;background:var(--surface-alt, #0b0e16);border:1px solid var(--border, #e5e7eb);border-radius:10px;max-height:220px;overflow:auto;color:var(--text-secondary);';
+          pre.textContent = r.snippet;
+          wrap.appendChild(pre);
+        }
+
+        panelEl.appendChild(wrap);
+      }
+
       async function runAudit(silent) {
         const urlVal = document.getElementById('auditUrlInput').value.trim();
         const htmlVal = document.getElementById('auditHtmlInput').value;
@@ -920,6 +1106,8 @@ cwv-speed-engine mcp</pre>
               }
               updateGauge(data.score, data.metrics);
               renderDiagnostics(listEl, data.diagnostics);
+              renderThirdParty(document.getElementById('thirdPartyPanel'), data.third_party || E.auditThirdParties(htmlVal || SAMPLE_HTML, 'https://example.com'));
+              renderBfcache(document.getElementById('bfcachePanel'), E.auditBfcache(htmlVal || SAMPLE_HTML, 'https://example.com'));
               statusEl.textContent = 'Live audit complete [' + device + '] — Score: ' + data.score + '/100';
               if (!silent) showToast('Live URL audit complete: ' + data.score + '/100');
               return;
@@ -932,6 +1120,8 @@ cwv-speed-engine mcp</pre>
         const report = E.auditHtml(htmlVal || SAMPLE_HTML, device);
         updateGauge(report.score, report.metrics);
         renderDiagnostics(listEl, report.diagnostics);
+        renderThirdParty(document.getElementById('thirdPartyPanel'), E.auditThirdParties(htmlVal || SAMPLE_HTML, 'https://example.com'));
+        renderBfcache(document.getElementById('bfcachePanel'), E.auditBfcache(htmlVal || SAMPLE_HTML, 'https://example.com'));
         statusEl.textContent = 'Client AST audit complete [' + device + '] — Score: ' + report.score + '/100';
         if (!silent) showToast('Audit complete (' + device + '): ' + report.score + '/100');
       }
