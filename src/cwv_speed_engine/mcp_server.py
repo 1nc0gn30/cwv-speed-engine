@@ -1302,7 +1302,8 @@ def diff_performance(
     elif isinstance(target_a, str) and target_a.strip().startswith("{"):
         audit_a = json.loads(target_a)
     else:
-        res = audit_target(str(target_a))
+        sa = str(target_a)
+        res = audit_target(sa, allow_local_file=os.path.isfile(sa))
         audit_a = res.to_dict()
 
     # Resolve target_b
@@ -1311,7 +1312,8 @@ def diff_performance(
     elif isinstance(target_b, str) and target_b.strip().startswith("{"):
         audit_b = json.loads(target_b)
     else:
-        res = audit_target(str(target_b))
+        sb = str(target_b)
+        res = audit_target(sb, allow_local_file=os.path.isfile(sb))
         audit_b = res.to_dict()
 
     score_a = audit_a.get("score", 0)
