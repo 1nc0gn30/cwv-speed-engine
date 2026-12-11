@@ -1660,6 +1660,7 @@ class MCPServer:
                 target=target,
                 min_score=float(min_score),
                 device=str(device),
+                allow_local_file=os.path.isfile(str(target)),
             ).to_dict(),
         )
 
